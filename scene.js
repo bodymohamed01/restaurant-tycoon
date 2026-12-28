@@ -374,6 +374,7 @@
 
   function render(now, data) {
     if (!ctx) return;
+    positions = {};
     ctx.clearRect(0, 0, W, H);
 
     // ambient background
