@@ -409,3 +409,18 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
   .panel{max-height:30dvh}
   .lamps{height:40px}
 }
+
+
+/* ---------- inline SVG icons ---------- */
+.ic{width:20px;height:20px;display:inline-block;vertical-align:-4px;flex:0 0 auto}
+.brand-badge .ic{width:19px;height:19px;vertical-align:0;color:#ffd08a}
+.icon-btn .ic{width:19px;height:19px;vertical-align:0;color:#ffd08a}
+.tab .ic{width:18px;height:18px;display:block;margin:0 auto 1px;vertical-align:0}
+.row-ico .ic{width:24px;height:24px;vertical-align:0;color:#ffd08a}
+.dish-ico .ic{width:26px;height:26px;vertical-align:0;color:#ffd08a}
+.row.is-locked .row-ico .ic{color:rgba(179,154,132,.75)}
+.dish.is-locked .dish-ico .ic{color:rgba(179,154,132,.6)}
+.modal-ico .ic{width:44px;height:44px;vertical-align:0;color:#ffc453}
+.ghost .ic{width:17px;height:17px;margin-inline-end:7px;vertical-align:-3px}
+.toast-ic .ic{width:15px;height:15px;vertical-align:-3px;color:#ffc453}
+.toast-ic{display:inline-flex}
