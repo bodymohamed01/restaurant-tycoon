@@ -373,7 +373,7 @@
       if (S.totalEarned >= d.at && !S.seenDishes[d.id]) {
         S.seenDishes[d.id] = 1;
         if (d.at > 0) {
-          toast('طبق جديد: ' + d.name + ' — دخل ×' + d.mult, d.emoji);
+          toast('طبق جديد: ' + d.name + ' — الزبون بقى يدفع ×' + (1 + (d.mult - 1) * 0.12).toFixed(2), d.emoji);
           sfxUnlock();
         }
       }
@@ -466,7 +466,7 @@
         '<div class="dish-ico">' + d.emoji + '</div>' +
         '<div class="dish-name">' + d.name + '</div>' +
         '<div class="dish-note">' + (unlocked ? (d.id === cur.id ? 'الطبق الحالي' : 'اتفتح') : 'عند ' + fmt(d.at)) + '</div>' +
-        '<div class="dish-mult">دخل ×' + d.mult + '</div>' +
+        '<div class="dish-mult">الزبون ×' + (1 + (d.mult - 1) * 0.12).toFixed(2) + '</div>' +
       '</div>';
     }
     out += '</div>';
@@ -503,7 +503,7 @@
       for (var j = 0; j < STAFF.length; j++) s += staffRow(STAFF[j]);
       return s;
     }
-    if (activeTab === 'dishes') return '<div class="section-title">كل طبق جديد بيرفع دخل المطعم كله</div>' + dishesHTML();
+    if (activeTab === 'dishes') return '<div class="section-title">كل طبق جديد بيرفع سعر الزبون</div>' + dishesHTML();
     return moreHTML();
   }
 
@@ -720,6 +720,17 @@
         S.seenDishes = { st_tables: 1, st_cashier: 1, st_decor: 1, st_floor2: 1, st_branch: 1, st_chain: 1, koshary: 1, molokhia: 1 };
         displayMoney = S.money;
         for (var di = 0; di < 3; di++) spawnCustomer();
+      }
+    } catch (e) {}
+
+    try {
+      var m = location.search.match(/tab=(dishes|staff|more|stations)/);
+      if (m) {
+        activeTab = m[1];
+        var tabs = tabsEl.querySelectorAll('.tab');
+        for (var ti = 0; ti < tabs.length; ti++) {
+          tabs[ti].classList.toggle('is-active', tabs[ti].getAttribute('data-tab') === activeTab);
+        }
       }
     } catch (e) {}
 
