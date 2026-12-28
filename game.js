@@ -6,7 +6,7 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
-  var BUILD = '2026-12-28.4';
+  var BUILD = '2026-12-28.5';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
@@ -160,6 +160,7 @@
   var combo = 0, comboUntil = 0;
   var arriveTimer = 1.4;
   var displayMoney = S.money;
+  var lastLvlSig = '';
   var deferredInstall = null;
   var activeTab = 'stations';
   var panelSignature = '';
@@ -250,7 +251,47 @@
     o.connect(g); g.connect(a.destination);
     o.start(t0); o.stop(t0 + dur + 0.02);
   }
-  function sfxServe() { tone(760, 0.09, 'sine', 0.14, 0); tone(1180, 0.10, 'sine', 0.10, 0.055); }
+
+  /* ---------------- music: oud + qanun, hijaz ---------------- */
+  var musicTimer = null, musicStep = 0;
+  var HIJAZ = [293.66, 311.13, 369.99, 392.00, 440.00, 466.16, 523.25, 587.33];
+  var MUSIC_PAT = [0, 2, 4, 3, 2, 4, 5, 4, 2, 0, -1, 2, 4, 6, 5, 4];
+  function pluck(freq, when, dur, gain, type) {
+    var a = ctx(); if (!a) return;
+    var t0 = a.currentTime + when;
+    var o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t0);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(2400, t0);
+    f.frequency.exponentialRampToValueAtTime(620, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(f); f.connect(g); g.connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function musicTick() {
+    if (!S.sound || document.hidden) return;
+    var i = musicStep % MUSIC_PAT.length;
+    var note = MUSIC_PAT[i];
+    if (note >= 0) pluck(HIJAZ[note], 0, 0.85, 0.05, 'triangle');
+    if (i % 4 === 0 && note >= 0) pluck(HIJAZ[Math.max(0, note - 2)] / 2, 0.02, 1.1, 0.045, 'sawtooth');
+    if (i % 8 === 2 && note >= 0) pluck(HIJAZ[Math.min(7, note + 3)] * 2, 0.16, 0.45, 0.018, 'sine');
+    if (i === 0) pluck(HIJAZ[0] / 2, 0, 1.6, 0.035, 'sine');
+    musicStep++;
+  }
+  function startMusic() {
+    if (musicTimer) return;
+    if (!S.sound) return;
+    musicTimer = setInterval(musicTick, 430);
+  }
+  function stopMusic() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  }
+  function sfxCoin() { tone(1320, 0.05, 'square', 0.05, 0); tone(1760, 0.06, 'square', 0.035, 0.045); }
+  function sfxPour() { tone(320, 0.18, 'sine', 0.05, 0); tone(240, 0.22, 'sine', 0.04, 0.06); }
+  function sfxServe() { sfxPour(); tone(760, 0.09, 'sine', 0.13, 0); tone(1180, 0.10, 'sine', 0.09, 0.055); tone(1568, 0.16, 'sine', 0.05, 0.10); sfxCoin(); }
   function sfxBuy() { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.13, 'triangle', 0.10, i * 0.055); }); }
   function sfxUnlock() { [659, 784, 988, 1318].forEach(function (f, i) { tone(f, 0.2, 'sine', 0.11, i * 0.085); }); }
   function sfxOffline() { tone(392, 0.2, 'sine', 0.1, 0); tone(587, 0.28, 'sine', 0.1, 0.1); }
@@ -641,7 +682,7 @@
     var a = e.target.closest('[data-action]');
     if (!a) return;
     var act = a.getAttribute('data-action');
-    if (act === 'sound') { S.sound = !S.sound; soundBtn.classList.toggle('is-off', !S.sound); renderPanel(true); save(); }
+    if (act === 'sound') { S.sound = !S.sound; if (S.sound) startMusic(); else stopMusic(); soundBtn.classList.toggle('is-off', !S.sound); renderPanel(true); save(); }
     if (act === 'vibrate') { S.vibrate = !S.vibrate; buzz(15); renderPanel(true); save(); }
     if (act === 'reset') { confirmReset(); }
     if (act === 'install') { doInstall(); }
@@ -660,6 +701,7 @@
 
   soundBtn.addEventListener('click', function () {
     S.sound = !S.sound;
+    if (S.sound) startMusic(); else stopMusic();
     soundBtn.innerHTML = icon(S.sound ? 'sound' : 'mute');
     soundBtn.classList.toggle('is-off', !S.sound);
     save();
@@ -820,6 +862,11 @@
     renderHud();
 
     if (window.IsoScene) {
+      var lvlSig = (S.stations.tables || 0) + '/' + (S.stations.decor || 0);
+      if (lvlSig !== lastLvlSig) {
+        lastLvlSig = lvlSig;
+        IsoScene.setLevels({ tables: S.stations.tables || 0, decor: S.stations.decor || 0 });
+      }
       IsoScene.render(now, {
         dish: currentDish(),
         customers: customers,
@@ -841,6 +888,15 @@
   }
 
   /* ---------------- boot ---------------- */
+  var gestureDone = false;
+  function onFirstGesture() {
+    if (gestureDone) return;
+    gestureDone = true;
+    if (S.sound) startMusic();
+  }
+  document.addEventListener('pointerdown', onFirstGesture);
+  document.addEventListener('keydown', onFirstGesture);
+
   function boot() {
     if (window.IsoScene) {
       IsoScene.init(canvasEl);
@@ -854,7 +910,15 @@
     }
 
     try {
-      if (location.search.indexOf('demo=2') > -1) {
+      if (location.search.indexOf('demo=3') > -1) {
+        S.money = 240000; S.totalEarned = 900000;
+        S.stations = { kitchen: 8, tables: 6, cashier: 4, decor: 4 };
+        S.staff = { chef: 4, waiter: 2 };
+        S.served = 640;
+        S.seenDishes = { st_tables: 1, st_cashier: 1, st_decor: 1, st_floor2: 1, st_branch: 1, st_chain: 1, koshary: 1, molokhia: 1, kebab: 1 };
+        displayMoney = S.money;
+        for (var dj = 0; dj < 5; dj++) spawnCustomer();
+      } else if (location.search.indexOf('demo=2') > -1) {
         S.money = 900; S.totalEarned = 900;
         S.stations = {}; S.staff = {}; S.seenDishes = {};
         displayMoney = S.money;
@@ -934,6 +998,10 @@
       } catch (e) {}
     });
   }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopMusic(); else if (S.sound && gestureDone) startMusic();
+  });
 
   boot();
 

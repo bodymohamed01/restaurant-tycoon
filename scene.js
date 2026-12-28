@@ -29,13 +29,27 @@
     plaster: '#EFE0C6'
   };
 
-  var TABLES = [
+  var BASE_TABLES = [
     { x: 1.9, y: 2.9 },
     { x: 3.9, y: 2.9 },
     { x: 1.4, y: 4.6 },
     { x: 3.6, y: 4.6 },
     { x: 4.7, y: 3.9 }
   ];
+  var EXTRA_TABLES = [
+    { x: 5.2, y: 2.4 },
+    { x: 0.9, y: 5.4 },
+    { x: 5.3, y: 5.0 }
+  ];
+  var TABLES = BASE_TABLES.slice();
+  var DECOR = 0;
+
+  function setLevels(o) {
+    o = o || {};
+    var want = 5 + (o.tables >= 3 ? 1 : 0) + (o.tables >= 5 ? 1 : 0) + (o.tables >= 8 ? 1 : 0);
+    TABLES = BASE_TABLES.concat(EXTRA_TABLES.slice(0, Math.max(0, want - BASE_TABLES.length)));
+    DECOR = o.decor || 0;
+  }
   var ENTRANCE = { x: 5.5, y: 5.5 };
   var COUNTER = { x: 0, y: 0.2, w: 3.9, d: 0.9, h: 30 };
   var CASHIER = { x: 4.2, y: 0.25, w: 1.5, d: 0.85, h: 27 };
@@ -295,7 +309,7 @@
 
   /* ---------- lanterns ---------- */
   function drawLanterns(now) {
-    var spots = [[1.1, 0.0], [3.0, 0.0]];
+    var spots = DECOR >= 2 ? [[0.8, 0.0], [2.2, 0.0], [3.4, 0.0]] : [[1.1, 0.0], [3.0, 0.0]];
     for (var i = 0; i < spots.length; i++) {
       var p = iso(spots[i][0], spots[i][1]);
       var y = p.y - WALL_H * 0.78 + Math.sin(now / 1400 + i) * 1.5;
@@ -509,8 +523,15 @@
     roundRect(x - w / 2 + 1, y - h + 3, w - 2, 2.5, 1.2, '#6B7F3A');
   }
 
-  function drawPlant() {
-    var p = iso(PLANT.x, PLANT.y);
+  function drawPlant() { var q = iso(PLANT.x, PLANT.y); drawPlantAt(q.x, q.y, 1); }
+
+  function drawPlantAt(px, py, sc) {
+    var p = { x: px, y: py };
+    sc = sc || 1;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(sc, sc);
+    ctx.translate(-p.x, -p.y);
     ctx.beginPath();
     ctx.ellipse(p.x, p.y + 1, 10, 5, 0, 0, 7);
     ctx.fillStyle = 'rgba(43,33,25,.28)';
@@ -527,6 +548,7 @@
       ctx.arc(p.x - 6 + i * 4, p.y - 24 + (i % 2) * 4, 1.5, 0, 7);
       ctx.fill();
     }
+    ctx.restore();
   }
 
   /* ---------- characters ---------- */
@@ -687,14 +709,36 @@
       items.push({ d: 3.35 + 1.55, f: function () { drawChef(ck.x, ck.y, now); } });
     }
     var waiterCount = Math.min(2, data.waiters || 0);
+    var PATROL = [
+      [{ x: 2.0, y: 1.5 }, { x: 2.4, y: 2.3 }, { x: 1.9, y: 2.6 }, { x: 2.6, y: 1.9 }],
+      [{ x: 3.6, y: 1.5 }, { x: 4.1, y: 2.4 }, { x: 4.4, y: 3.4 }, { x: 3.4, y: 2.6 }]
+    ];
     for (var wi = 0; wi < waiterCount; wi++) {
       (function (idx) {
-        var wp = iso(2.2 + idx * 1.6, 2.1);
+        var path = PATROL[idx % PATROL.length];
+        var speed = 0.00018 + idx * 0.00002;
+        var ph = ((now * speed) + idx * 0.4) % 1;
+        var seg = Math.floor(ph * path.length);
+        var loc = (ph * path.length) - seg;
+        var a = path[seg % path.length], b = path[(seg + 1) % path.length];
+        var wx = a.x + (b.x - a.x) * loc, wy = a.y + (b.y - a.y) * loc;
+        var wp = iso(wx, wy);
         items.push({
-          d: 2.2 + idx * 1.6 + 2.1,
-          f: function () { drawPerson(wp.x, wp.y, { color: '#1F5C63', skin: SKIN[1], hair: HAIR[1], seed: idx }, now); }
+          d: wx + wy,
+          f: function () {
+            drawPerson(wp.x, wp.y, { color: '#1F5C63', skin: SKIN[1], hair: HAIR[1], seed: idx, walking: true }, now);
+          }
         });
       })(wi);
+    }
+
+    if (DECOR >= 1) {
+      var p2 = iso(0.7, 5.2);
+      items.push({ d: 0.7 + 5.2, f: function () { drawPlantAt(p2.x, p2.y, 0.85); } });
+    }
+    if (DECOR >= 3) {
+      var p3 = iso(5.4, 1.6);
+      items.push({ d: 5.4 + 1.6, f: function () { drawPlantAt(p3.x, p3.y, 1.1); } });
     }
 
     for (var i = 0; i < TABLES.length; i++) {
@@ -776,6 +820,8 @@
     hitTest: hitTest,
     screenOf: screenOf,
     burst: burst,
+    setLevels: setLevels,
+    decor: function () { return DECOR; },
     entrance: function () { return ENTRANCE; },
     tables: function () { return TABLES; },
     skinColors: SKIN,
