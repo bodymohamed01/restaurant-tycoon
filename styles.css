@@ -436,3 +436,12 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
 
 .brand-stars::before{content:'\2605 ';color:#ffd98a;font-size:11px}
 .ghost.is-gold{background:linear-gradient(180deg,#ffd98a,#e3a019);color:#2B2119;border-color:#e3a019;font-weight:900}
+
+.row.quest .lockbar{margin-top:5px}
+.row.quest.is-done{opacity:.62}
+.buy.is-soft{background:rgba(255,255,255,.06);color:#cbb08c;border-color:rgba(255,255,255,.08)}
+.streak{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(227,160,25,.18)}
+.streak-days{display:flex;gap:5px}
+.streak-days i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.10);border:1px solid rgba(227,160,25,.25)}
+.streak-days i.on{background:linear-gradient(180deg,#ffd98a,#e3a019);border-color:#e3a019}
+.streak-note{font-size:11px;font-weight:800;color:#e9d6b6}

@@ -6,7 +6,7 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
-  var BUILD = '2026-12-28.6';
+  var BUILD = '2026-12-28.7';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
@@ -178,6 +178,9 @@
       vibrate: true,
       seenDishes: {},
       prestige: 0,
+      daily: null,
+      streak: { count: 0, last: '' },
+      chestReadyAt: 0,
       startedAt: Date.now(),
       lastSeen: Date.now()
     };
@@ -494,6 +497,7 @@
     S.served++;
     combo = Math.min(COMBO_MAX + 1, combo + 1);
     comboUntil = performance.now() + COMBO_WINDOW * 1000;
+    if (S.daily) { S.daily.served = (S.daily.served || 0) + 1; S.daily.earned = (S.daily.earned || 0) + gain; }
     c.state = 'served';
     c.servedAt = performance.now();
     c.hot = false;
@@ -571,6 +575,7 @@
     if (S.money < cost) { nope(); return; }
     S.money -= cost;
     S.stations[id] = lvl + 1;
+    if (S.daily) S.daily.upgrades = (S.daily.upgrades || 0) + 1;
     sfxBuy(); buzz(24);
     var row = panelEl.querySelector('[data-row="' + id + '"]');
     if (row) { row.classList.add('flash'); setTimeout(function () { row.classList.remove('flash'); }, 420); }
@@ -586,6 +591,7 @@
     if (S.money < cost) { nope(); return; }
     S.money -= cost;
     S.staff[id] = count + 1;
+    if (S.daily) S.daily.upgrades = (S.daily.upgrades || 0) + 1;
     sfxBuy(); buzz(24);
     afterBuy(s, count + 1);
   }
@@ -724,6 +730,7 @@
     }
     out += '<button class="ghost" type="button" data-action="sound">' + icon(S.sound ? 'sound' : 'mute') + (S.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</button>';
     out += '<button class="ghost" type="button" data-action="vibrate">' + icon(S.vibrate ? 'bell' : 'mute') + (S.vibrate ? 'الاهتزاز شغال' : 'الاهتزاز مقفول') + '</button>';
+    out += dailyHTML();
     out += '<div class="section-title">برستيج</div>';
     out += '<button class="ghost' + (canPrestige() ? ' is-gold' : '') + '" type="button" data-action="prestige">' + icon('star') +
       (canPrestige() ? ('برستيج ' + ((S.prestige || 0) + 1) + ' — ابدأ من جديد') : ('محتاج ' + fmt(prestigeCost()) + ' جنيه إجمالي')) + '</button>';
@@ -748,6 +755,91 @@
     }
     if (activeTab === 'dishes') return '<div class="section-title">كل طبق جديد بيرفع سعر الزبون</div>' + dishesHTML();
     return moreHTML();
+  }
+
+  /* ---------------- dailies, streak, chest ---------------- */
+  var DAY_MS = 86400000;
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function questDefs() {
+    var rate = Math.max(1, ipsOf(S.stations, S.staff, S.totalEarned));
+    return [
+      { id:'serve',   text:'اخدم 15 زبون', goal:15, reward: Math.max(120, rate * 45), have: function () { return S.daily.served; } },
+      { id:'upgrade', text:'اعمل 5 ترقيات', goal:5, reward: Math.max(180, rate * 70), have: function () { return S.daily.upgrades; } },
+      { id:'earn',    text:'اكسب ' + fmt(Math.max(500, rate * 300)), goal: Math.max(500, rate * 300), reward: Math.max(250, rate * 100), have: function () { return S.daily.earned; } }
+    ];
+  }
+  function rollDaily() {
+    var t = todayKey();
+    if (!S.daily || S.daily.day !== t) S.daily = { day: t, served: 0, upgrades: 0, earned: 0, claimed: {} };
+    if (!S.streak) S.streak = { count: 0, last: '' };
+    if (S.streak.last !== t) {
+      var y = new Date(Date.now() - DAY_MS);
+      var yk = y.getFullYear() + '-' + ('0' + (y.getMonth() + 1)).slice(-2) + '-' + ('0' + y.getDate()).slice(-2);
+      S.streak.count = (S.streak.last === yk) ? Math.min(7, (S.streak.count || 0) + 1) : 1;
+      S.streak.last = t;
+    }
+    if (!S.chestReadyAt) S.chestReadyAt = Date.now() + 4 * 3600000;
+  }
+  function chestLeft() { return Math.max(0, S.chestReadyAt - Date.now()); }
+  function claimChest() {
+    if (chestLeft() > 0) { nope(); return; }
+    var rate = Math.max(50, ipsOf(S.stations, S.staff, S.totalEarned));
+    var gain = rate * 240 * (1 + 0.25 * Math.min(7, S.streak.count || 1));
+    S.money += gain; S.totalEarned += gain; S.daily.earned += gain;
+    S.chestReadyAt = Date.now() + 4 * 3600000;
+    sfxUnlock(); buzz(30);
+    toast('الصندوق فتح: +' + fmt(gain) + ' جنيه', 'sparkle');
+    save(); renderPanel(true);
+  }
+  function claimQuest(id) {
+    var list = questDefs(), q = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) q = list[i];
+    if (!q || S.daily.claimed[id]) return;
+    if (q.have() < q.goal) { nope(); return; }
+    S.daily.claimed[id] = 1;
+    S.money += q.reward; S.totalEarned += q.reward;
+    sfxUnlock(); buzz(24);
+    toast('مهمة خلصت: +' + fmt(q.reward) + ' جنيه', 'star');
+    save(); renderPanel(true);
+  }
+  function fmtTime(ms) {
+    var m = Math.ceil(ms / 60000);
+    if (m < 60) return m + ' دقيقة';
+    return Math.floor(m / 60) + ' س ' + (m % 60) + ' د';
+  }
+  function dailyHTML() {
+    rollDaily();
+    var list = questDefs();
+    var out = '<div class="section-title">مهام النهاردة</div>';
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      var have = Math.min(q.goal, q.have());
+      var done = have >= q.goal;
+      var claimed = !!S.daily.claimed[q.id];
+      var pct = Math.min(100, (have / q.goal) * 100);
+      out += '<div class="row quest' + (claimed ? ' is-done' : '') + '">' +
+        '<div class="row-ico">' + icon(claimed ? 'star' : 'sparkle') + '</div>' +
+        '<div class="row-body">' +
+          '<div class="row-title">' + q.text + '</div>' +
+          '<div class="row-sub">' + fmt(have) + ' / ' + fmt(q.goal) + ' · مكافأة ' + fmt(q.reward) + '</div>' +
+          '<div class="lockbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '</div>' +
+        '<button class="buy' + (done && !claimed ? '' : ' is-soft') + '" type="button" data-claim="' + q.id + '"' + (done && !claimed ? '' : ' disabled') + '>' +
+          (claimed ? 'اتاخدت' : (done ? 'استلم' : 'لسه')) + '</button>' +
+      '</div>';
+    }
+    var days = '';
+    for (var d = 1; d <= 7; d++) days += '<i class="' + (d <= (S.streak.count || 0) ? 'on' : '') + '"></i>';
+    out += '<div class="section-title">سلسلة الأيام</div>';
+    out += '<div class="streak"><div class="streak-days">' + days + '</div><div class="streak-note">اليوم ' +
+      (S.streak.count || 1) + ' من ٧ · مكافأة الصندوق +' + Math.round(25 * Math.min(7, S.streak.count || 1)) + '%</div></div>';
+    var left = chestLeft();
+    out += '<button class="ghost' + (left === 0 ? ' is-gold' : '') + '" type="button" data-action="chest">' + icon('sparkle') +
+      (left === 0 ? 'افتح صندوق المكافآت' : 'الصندوق بيفتح بعد ' + fmtTime(left)) + '</button>';
+    return out;
   }
 
   /* ---------------- prestige ---------------- */
@@ -783,6 +875,8 @@
 
   /* panel clicks */
   panelEl.addEventListener('click', function (e) {
+    var cq = e.target.closest('[data-claim]');
+    if (cq) { claimQuest(cq.getAttribute('data-claim')); return; }
     var b = e.target.closest('[data-buy-station]');
     if (b) { buyStation(b.getAttribute('data-buy-station')); return; }
     var s = e.target.closest('[data-buy-staff]');
@@ -795,6 +889,7 @@
     if (act === 'reset') { confirmReset(); }
     if (act === 'install') { doInstall(); }
     if (act === 'update') { checkForUpdate(true); }
+    if (act === 'chest') { claimChest(); return; }
     if (act === 'prestige') { if (!canPrestige()) { nope(); return; } confirmPrestige(); }
   });
 
@@ -940,6 +1035,7 @@
       var gain = rate * dt;
       S.money += gain;
       S.totalEarned += gain;
+      if (S.daily) S.daily.earned = (S.daily.earned || 0) + gain;
     }
 
     /* customers */

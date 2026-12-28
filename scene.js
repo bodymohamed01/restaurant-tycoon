@@ -92,7 +92,8 @@
 
     var floorH = (COLS + ROWS) * TH / 2;
     OX = W / 2;
-    OY = H - floorH - 14;
+    OY = Math.max(WALL_H + 10, (H - floorH + WALL_H) / 2 - 8);
+    if (OY + floorH > H - 8) OY = H - floorH - 8;
   }
 
   /* ---------- primitives ---------- */
