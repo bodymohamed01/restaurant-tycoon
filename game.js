@@ -174,7 +174,7 @@
   /* ---------------- dom ---------------- */
   var $ = function (s) { return document.querySelector(s); };
   var moneyEl = $('#money'), ipsEl = $('#ips'), starsEl = $('#stars');
-  var queueEl = $('#queue'), panelEl = $('#panel'), tabsEl = $('#tabs');
+  var canvasEl = $('#sceneCanvas'), panelEl = $('#panel'), tabsEl = $('#tabs');
   var fxEl = $('#fx'), toastsEl = $('#toasts'), modalEl = $('#modal'), modalCard = $('#modalCard');
   var comboEl = $('#combo'), hintEl = $('#hint'), soundBtn = $('#soundBtn');
   var menuEmojiEl = $('#menuEmoji'), menuNameEl = $('#menuName');
@@ -263,62 +263,121 @@
   }
   function comboMult() { return 1 + Math.min(COMBO_MAX, combo) * 0.1; }
 
+  var SPEED = 1.7;                 // cells per second
+  var ENTR = { x: 6.5, y: 6.6 };
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function occupiedTables() {
+    var used = [];
+    for (var i = 0; i < customers.length; i++) {
+      var c = customers[i];
+      if (c.state !== 'leave') used.push(c.table);
+    }
+    return used;
+  }
+  function freeTable() {
+    var used = occupiedTables();
+    var n = (window.IsoScene && IsoScene.tables()) ? IsoScene.tables().length : 5;
+    for (var i = 0; i < n; i++) if (used.indexOf(i) === -1) return i;
+    return -1;
+  }
+  function seatOf(tableIndex) {
+    var t = IsoScene.tables()[tableIndex];
+    return { x: t.x + 0.52, y: t.y + 0.52 };
+  }
+
   function spawnCustomer() {
-    var el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'cust';
-    var face = FACES[Math.floor(Math.random() * FACES.length)];
-    var dish = currentDish();
+    var idx = freeTable();
+    if (idx < 0) return null;
+    var seat = seatOf(idx);
     var v = customerValue();
-    el.innerHTML = '<span class="cust-dish"></span><span class="cust-face"></span><span class="cust-val"></span>';
-    el.querySelector('.cust-dish').textContent = dish.emoji;
-    el.querySelector('.cust-face').textContent = face;
-    el.querySelector('.cust-val').textContent = '+' + fmt(v);
-    var c = { id: ++customerSeq, el: el, value: v, born: performance.now(), alive: true };
-    el.addEventListener('click', function (ev) { serve(c, ev); });
-    queueEl.appendChild(el);
+    var c = {
+      id: ++customerSeq,
+      value: v,
+      label: fmt(v),
+      state: 'walk',
+      table: idx,
+      x: ENTR.x, y: ENTR.y,
+      tx: seat.x, ty: seat.y,
+      born: performance.now(),
+      hot: false,
+      color: pick(IsoScene.shirtColors),
+      skin: pick(IsoScene.skinColors),
+      hair: pick(IsoScene.hairColors),
+      seed: Math.random() * 6
+    };
     customers.push(c);
-    if (customers.length > 8) pruneQueue();
     return c;
   }
 
   function pruneQueue() {
-    customers = customers.filter(function (c) { return c.alive; });
+    customers = customers.filter(function (c) { return c.state !== 'done'; });
+  }
+
+  function sceneScreenPos(c) {
+    var p = IsoScene.screenOf(c.id);
+    if (!p) return null;
+    var r = canvasEl.getBoundingClientRect();
+    return { x: r.left + p.x, y: r.top + p.y - 34 };
   }
 
   function serve(c, ev) {
-    if (!c.alive) return;
-    c.alive = false;
+    if (!c || c.state !== 'wait') return;
     var gain = c.value * comboMult();
     S.money += gain;
     S.totalEarned += gain;
     S.served++;
     combo = Math.min(COMBO_MAX + 1, combo + 1);
     comboUntil = performance.now() + COMBO_WINDOW * 1000;
-    var r = c.el.getBoundingClientRect();
-    var x = r.left + r.width / 2, y = r.top + r.height / 2;
-    if (ev && ev.clientX) { x = ev.clientX; y = ev.clientY; }
-    floatAt(x, y, '+' + fmt(gain));
-    coinFly(x, y);
+    c.state = 'served';
+    c.servedAt = performance.now();
+    c.hot = false;
+    c.label = fmt(gain);
+    var sp = sceneScreenPos(c);
+    if (ev && ev.clientX) { floatAt(ev.clientX, ev.clientY - 10, '+' + fmt(gain)); coinFly(ev.clientX, ev.clientY); }
+    else if (sp) { floatAt(sp.x, sp.y, '+' + fmt(gain)); coinFly(sp.x, sp.y); }
     sfxServe();
     buzz(12);
-    c.el.classList.add('is-served');
-    setTimeout(function () { if (c.el.parentNode) c.el.parentNode.removeChild(c.el); }, 440);
     hintEl.classList.add('is-hidden');
     updateCombo();
   }
 
   function autoServe(c) {
-    if (!c.alive) return;
-    c.alive = false;
+    if (!c || c.state !== 'wait') return;
     var gain = c.value;
     S.money += gain;
     S.totalEarned += gain;
     S.served++;
-    var r = c.el.getBoundingClientRect();
-    floatAt(r.left + r.width / 2, r.top + r.height / 2, '+' + fmt(gain));
-    c.el.classList.add('is-served');
-    setTimeout(function () { if (c.el.parentNode) c.el.parentNode.removeChild(c.el); }, 440);
+    c.state = 'served';
+    c.servedAt = performance.now();
+    c.hot = false;
+    c.label = fmt(gain);
+    var sp = sceneScreenPos(c);
+    if (sp) floatAt(sp.x, sp.y, '+' + fmt(gain));
+  }
+
+  function updateCustomers(dt, now) {
+    for (var i = customers.length - 1; i >= 0; i--) {
+      var c = customers[i];
+      var dx = c.tx - c.x, dy = c.ty - c.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (c.state === 'walk') {
+        if (dist < 0.08) { c.state = 'wait'; c.hot = true; c.waitFrom = now; }
+        else { c.x += dx / dist * SPEED * dt; c.y += dy / dist * SPEED * dt; }
+      } else if (c.state === 'wait') {
+        if (now - c.born > CUSTOMER_LIFE * 1000) {
+          c.state = 'leave'; c.hot = false; c.tx = ENTR.x; c.ty = ENTR.y;
+        }
+      } else if (c.state === 'served') {
+        if (now - c.servedAt > 380) { c.state = 'leave'; c.tx = ENTR.x; c.ty = ENTR.y; }
+      } else if (c.state === 'leave') {
+        if (dist < 0.1) { customers.splice(i, 1); continue; }
+        c.x += dx / dist * SPEED * dt;
+        c.y += dy / dist * SPEED * dt;
+      }
+    }
   }
 
   function updateCombo() {
@@ -576,7 +635,6 @@
       var keepSound = S.sound, keepVib = S.vibrate;
       S = defaultState();
       S.sound = keepSound; S.vibrate = keepVib;
-      customers.forEach(function (c) { if (c.el.parentNode) c.el.parentNode.removeChild(c.el); });
       customers = []; combo = 0; displayMoney = 0;
       save(); closeModal(); renderPanel(true); renderHud();
       toast('اللعبة اتصفّرت — يلا من الأول', '🔄');
@@ -675,32 +733,24 @@
     }
 
     /* customers */
-    var live = 0;
-    for (var i = 0; i < customers.length; i++) if (customers[i].alive) live++;
     arriveTimer -= dt;
     if (arriveTimer <= 0) {
-      if (live < MAX_QUEUE) spawnCustomer();
+      if (freeTable() >= 0) spawnCustomer();
       arriveTimer = ARRIVE_SEC;
     }
-    /* leave + auto serve */
+    updateCustomers(dt, now);
+
+    /* auto serve when the cashier is upgraded */
     var cashierLvl = S.stations.cashier || 0;
-    var noStations = totalLevels(S.stations) === 0;
-    for (var j = 0; j < customers.length; j++) {
-      var c = customers[j];
-      if (!c.alive) continue;
-      var age = (now - c.born) / 1000;
-      if (noStations && age > 2.5) { autoServe(c); continue; }
-      if (cashierLvl >= 2 && age > 1.1) {
-        var chance = Math.min(0.85, 0.045 * cashierLvl) * dt * 2.2;
-        if (Math.random() < chance) { autoServe(c); continue; }
-      }
-      if (age > CUSTOMER_LIFE) {
-        c.alive = false;
-        c.el.classList.add('is-gone');
-        (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520); })(c.el);
+    if (cashierLvl >= 2) {
+      for (var q = 0; q < customers.length; q++) {
+        var cc = customers[q];
+        if (cc.state === 'wait' && now - cc.waitFrom > 900) {
+          var chance = Math.min(0.85, 0.045 * cashierLvl) * dt * 2.2;
+          if (Math.random() < chance) autoServe(cc);
+        }
       }
     }
-    if (customers.length > 12) pruneQueue();
 
     /* combo decay */
     if (combo > 0 && now > comboUntil) { combo = 0; updateCombo(); }
@@ -710,6 +760,16 @@
     if (Math.abs(diff) < 0.5) displayMoney = S.money;
     else displayMoney += diff * Math.min(1, dt * 9);
     renderHud();
+
+    if (window.IsoScene) {
+      IsoScene.render(now, {
+        dish: currentDish(),
+        customers: customers,
+        tables: occupiedTables(),
+        kitchenLevel: S.stations.kitchen || 0,
+        waiters: S.staff.waiter || 0
+      });
+    }
 
     /* periodic refresh of buy buttons */
     if (now - lastPanelCheck > 260) {
@@ -724,6 +784,17 @@
 
   /* ---------------- boot ---------------- */
   function boot() {
+    if (window.IsoScene) {
+      IsoScene.init(canvasEl);
+      canvasEl.addEventListener('click', function (ev) {
+        var id = IsoScene.hitTest(ev.clientX, ev.clientY);
+        if (!id) return;
+        for (var i = 0; i < customers.length; i++) {
+          if (customers[i].id === Number(id)) { serve(customers[i], ev); return; }
+        }
+      });
+    }
+
     try {
       if (location.search.indexOf('demo=2') > -1) {
         S.money = 900; S.totalEarned = 900;
