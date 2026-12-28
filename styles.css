@@ -424,3 +424,8 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
 .ghost .ic{width:17px;height:17px;margin-inline-end:7px;vertical-align:-3px}
 .toast-ic .ic{width:15px;height:15px;vertical-align:-3px;color:#ffc453}
 .toast-ic{display:inline-flex}
+
+.build-stamp{
+  text-align:center;font-size:10px;color:rgba(179,154,132,.6);
+  margin:2px 0 12px;letter-spacing:.3px;direction:ltr;
+}

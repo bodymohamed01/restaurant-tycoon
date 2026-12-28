@@ -6,6 +6,7 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
+  var BUILD = '2026-12-28.2';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
@@ -593,7 +594,9 @@
     out += '<button class="ghost" type="button" data-action="sound">' + icon(S.sound ? 'sound' : 'mute') + (S.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</button>';
     out += '<button class="ghost" type="button" data-action="vibrate">' + icon(S.vibrate ? 'bell' : 'mute') + (S.vibrate ? 'الاهتزاز شغال' : 'الاهتزاز مقفول') + '</button>';
     out += '<button class="ghost danger" type="button" data-action="reset">' + icon('trash') + 'تصفير اللعبة</button>';
+    out += '<button class="ghost" type="button" data-action="update">' + icon('reset') + 'دوّر على تحديث</button>';
     out += '<div class="section-title">اللعبة بتتحفظ لوحدها على المتصفح · تشتغل أوفلاين</div>';
+    out += '<div class="build-stamp">نسخة ' + BUILD + '</div>';
     return out;
   }
 
@@ -632,6 +635,7 @@
     if (act === 'vibrate') { S.vibrate = !S.vibrate; buzz(15); renderPanel(true); save(); }
     if (act === 'reset') { confirmReset(); }
     if (act === 'install') { doInstall(); }
+    if (act === 'update') { checkForUpdate(true); }
   });
 
   tabsEl.addEventListener('click', function (e) {
@@ -890,9 +894,34 @@
   window.addEventListener('pagehide', save);
   window.addEventListener('beforeunload', save);
 
+  var swReg = null;
+  var hadController = false;
+  var reloading = false;
+
+  function checkForUpdate(manual) {
+    if (!swReg) { if (manual) toast('التحديث مش متاح في المتصفح ده', 'warning'); return; }
+    swReg.update().then(function () {
+      if (manual) toast('بنشوف لو فيه نسخة أحدث…', 'reset');
+    }).catch(function () {
+      if (manual) toast('مش عارفين نوصل للتحديث دلوقتي', 'warning');
+    });
+  }
+
   if ('serviceWorker' in navigator) {
+    hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) { hadController = true; return; }
+      if (reloading) return;
+      reloading = true;
+      location.reload();
+    });
     window.addEventListener('load', function () {
-      try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) {}
+      try {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+          swReg = reg;
+          reg.update().catch(function () {});
+        }).catch(function () {});
+      } catch (e) {}
     });
   }
 
