@@ -708,11 +708,16 @@
   /* ---------------- boot ---------------- */
   function boot() {
     try {
-      if (location.search.indexOf('demo') > -1) {
+      if (location.search.indexOf('demo=2') > -1) {
+        S.money = 900; S.totalEarned = 900;
+        S.stations = {}; S.staff = {}; S.seenDishes = {};
+        displayMoney = S.money;
+      } else if (location.search.indexOf('demo') > -1) {
         S.money = 40000; S.totalEarned = 42000;
         S.stations = { kitchen: 7, tables: 4, cashier: 2 };
         S.staff = { chef: 3, waiter: 1 };
         S.served = 128;
+        S.seenDishes = { st_tables: 1, st_cashier: 1, st_decor: 1, st_floor2: 1, st_branch: 1, st_chain: 1, koshary: 1, molokhia: 1 };
         displayMoney = S.money;
         for (var di = 0; di < 3; di++) spawnCustomer();
       }
