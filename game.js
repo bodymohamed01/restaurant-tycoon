@@ -119,9 +119,11 @@
   var activeTab = 'stations';
   var panelSignature = '';
 
+  var HAD_SAVE = false;
   function load() {
     try {
       var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) HAD_SAVE = true;
       if (!raw) return null;
       var d = JSON.parse(raw);
       if (!d || typeof d !== 'object') return null;
@@ -581,6 +583,21 @@
     }
   });
 
+  function introModal() {
+    openModal(
+      '<div class="modal-ico">🍽️</div>' +
+      '<div class="modal-title">أهلاً في مطعم الباشا</div>' +
+      '<div class="modal-text" style="text-align:start;line-height:2">' +
+        '١. دوس على الزبون اللي واقف — بتاخد فلوسه.<br>' +
+        '٢. طوّر المحطات من تحت عشان الدخل يزيد لوحده.<br>' +
+        '٣. تقفل اللعبة وتيجي بعدين؟ المطعم بيكمل شغل وبتلاقي فلوس مستنياك.' +
+      '</div>' +
+      '<div class="modal-actions">' +
+        '<button class="ghost gold" type="button" data-modal="close">يلا نبدأ</button>' +
+      '</div>'
+    );
+  }
+
   function unlockModal(st) {
     if (!modalEl.hidden) { toast('اتفتح: ' + st.name, st.emoji); sfxUnlock(); return; }
     openModal(
@@ -738,6 +755,8 @@
     soundBtn.classList.toggle('is-off', !S.sound);
     renderPanel(true);
     renderHud();
+
+    if (!HAD_SAVE && !/demo/.test(location.search)) introModal();
 
     /* offline earnings */
     var awaySec = (Date.now() - (S.lastSeen || Date.now())) / 1000;
