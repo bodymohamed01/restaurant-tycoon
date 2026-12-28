@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>مطعم الباشا — لعبة إدارة مطعم</title>
+<meta name="theme-color" content="#140f0c">
+<meta name="description" content="لعبة إدارة مطعم: طوّر المطبخ والطاولات، وظّف طاقم، واكسب فلوس وانت مش فاتح.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مطعم الباشا">
+<style>
+/* ===== مطعم الباشا — idle restaurant tycoon ===== */
+:root{
+  --bg:#0e0a08;
+  --bg-2:#1a120d;
+  --card:#231a14;
+  --card-2:#2c201a;
+  --line:rgba(255,199,132,.13);
+  --line-strong:rgba(255,199,132,.26);
+  --gold:#ffc453;
+  --gold-2:#f0a02b;
+  --cream:#f9eeda;
+  --muted:#b39a84;
+  --green:#54d98c;
+  --red:#f87272;
+  --radius:18px;
+  --shadow:0 10px 30px rgba(0,0,0,.45);
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:
+    radial-gradient(120% 60% at 50% 0%, #3a2417 0%, rgba(58,36,23,0) 62%),
+    radial-gradient(90% 50% at 50% 100%, #2a1a12 0%, rgba(42,26,18,0) 60%),
+    var(--bg);
+  color:var(--cream);
+  font-family:"Cairo","Tajawal","Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  overscroll-behavior:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+.app{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  max-width:520px;
+  margin:0 auto;
+  height:100dvh;
+  height:100svh;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+
+/* ---------- HUD ---------- */
+.hud{
+  position:relative;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background:linear-gradient(180deg, rgba(28,18,12,.96), rgba(20,14,10,.72));
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(8px);
+}
+.hud-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-badge{
+  width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:18px;
+  background:linear-gradient(160deg,#3a2a1c,#241a13);border:1px solid var(--line-strong);
+}
+.brand-text{display:flex;flex-direction:column;line-height:1.15}
+.brand-name{font-size:14px;font-weight:800;letter-spacing:.2px}
+.brand-stars{font-size:11px;color:var(--muted)}
+.icon-btn{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:16px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);transition:transform .15s;
+}
+.icon-btn:active{transform:scale(.92)}
+.icon-btn.is-off{opacity:.45}
+
+.money-wrap{display:flex;align-items:baseline;gap:6px;margin-top:8px}
+.money{
+  font-size:40px;font-weight:900;letter-spacing:-.5px;line-height:1;
+  background:linear-gradient(180deg,#fff2cf 0%,var(--gold) 55%,#e08f1c 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.money-unit{font-size:13px;color:var(--muted);font-weight:700}
+.income-line{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-top:2px}
+.income-num{color:var(--green);font-weight:800}
+.combo{
+  margin-inline-start:auto;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;
+  background:rgba(255,196,83,.14);color:var(--gold);border:1px solid rgba(255,196,83,.28);
+  opacity:0;transform:translateY(-4px);transition:opacity .18s,transform .18s;
+}
+.combo.is-on{opacity:1;transform:none}
+
+/* ---------- SCENE ---------- */
+.scene{
+  position:relative;
+  flex:1 1 auto;
+  min-height:236px;
+  overflow:hidden;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,205,150,.028) 0 1px, transparent 1px 46px),
+    radial-gradient(90% 55% at 50% 0%, rgba(255,178,84,.20), rgba(255,178,84,0) 68%),
+    linear-gradient(180deg,#33200f 0%,#26170e 46%,#1b110b 62%,#160e09 100%);
+}
+.wall-art{
+  position:absolute;top:104px;left:50%;transform:translateX(-50%);
+  width:64px;height:46px;border-radius:6px;
+  background:linear-gradient(165deg,#3d2a17,#241609);
+  border:1px solid rgba(255,205,140,.22);
+  box-shadow:0 6px 14px rgba(0,0,0,.4), inset 0 0 18px rgba(255,180,90,.10);
+  display:grid;place-items:center;
+}
+.wall-art::after{
+  content:"";width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#ffe9c4,#e0b070 60%,#8a5a2a);
+  box-shadow:0 0 10px rgba(255,190,110,.35);
+}
+.shelf{
+  position:absolute;top:96px;inset-inline-end:14px;
+  display:flex;align-items:flex-end;gap:3px;opacity:.75;
+}
+.shelf i{display:block;width:7px;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#7b4a22,#4a2b14)}
+.shelf i:nth-child(1){height:16px}
+.shelf i:nth-child(2){height:22px}
+.shelf i:nth-child(3){height:13px}
+.shelf i:nth-child(4){height:19px}
+.shelf::after{
+  content:"";position:absolute;bottom:-4px;inset-inline:-6px;height:4px;border-radius:2px;
+  background:linear-gradient(180deg,#5a3a20,#2e1b0e);
+  box-shadow:0 3px 6px rgba(0,0,0,.5);
+}
+.floor{
+  position:absolute;inset-inline:0;bottom:0;height:42%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,210,150,.05) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(255,210,150,.045) 0 1px, transparent 1px 34px),
+    linear-gradient(180deg,#241509 0%,#1a1009 40%,#120b06 100%);
+  border-top:1px solid rgba(255,205,140,.16);
+  box-shadow:inset 0 24px 40px rgba(0,0,0,.45);
+}
+.menu-board{
+  position:absolute;top:52px;inset-inline-start:12px;
+  min-width:104px;padding:6px 11px 7px;border-radius:12px;text-align:center;
+  background:linear-gradient(165deg,#3a2716,#241710);
+  border:1px solid rgba(255,205,140,.32);
+  box-shadow:0 8px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,225,180,.16);
+}
+.menu-title{font-size:8px;color:rgba(255,220,175,.6);letter-spacing:.5px}
+.menu-dish{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:1px;font-size:11px;font-weight:800;color:#ffe6bd;white-space:nowrap}
+.menu-dish span:first-child{font-size:14px}
+.plant{
+  position:absolute;bottom:calc(42% - 4px);inset-inline-start:12px;font-size:26px;opacity:.8;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.5));
+}
+.lamps{position:absolute;inset-inline:0;top:0;height:56px;display:flex;justify-content:space-evenly;pointer-events:none}
+.lamps i{
+  width:2px;height:22px;background:linear-gradient(180deg,rgba(255,196,83,.5),rgba(255,196,83,.05));
+  position:relative;
+}
+.lamps i::after{
+  content:"";position:absolute;top:20px;left:50%;transform:translateX(-50%);
+  width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle at 50% 40%, #ffd98a 0%, #ffb347 38%, rgba(255,150,40,.18) 62%, rgba(255,150,40,0) 72%);
+  filter:blur(.4px);
+  animation:lampGlow 3.2s ease-in-out infinite;
+}
+.lamps i:nth-child(2)::after{animation-delay:.7s}
+.lamps i:nth-child(3)::after{animation-delay:1.4s}
+@keyframes lampGlow{0%,100%{opacity:.85;transform:translateX(-50%) scale(1)}50%{opacity:1;transform:translateX(-50%) scale(1.08)}}
+
+.queue{
+  position:absolute;inset-inline:0;bottom:96px;z-index:2;
+  display:flex;align-items:flex-end;justify-content:center;gap:8px;
+  padding:0 8px;min-height:96px;
+}
+
+.cust{
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;
+  width:58px;padding:7px 0 5px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,240,215,.10),rgba(255,240,215,.03));
+  border:1px solid rgba(255,222,178,.18);
+  box-shadow:0 6px 16px rgba(0,0,0,.3);
+  animation:custIn .34s cubic-bezier(.2,1.4,.5,1) both;
+  transition:transform .16s;
+}
+.cust:active{transform:scale(.94)}
+.cust-face{font-size:23px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+.cust-dish{
+  position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+  font-size:15px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));
+}
+.cust-val{font-size:10px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.cust.is-served{animation:servedOut .42s ease-out forwards}
+.cust.is-gone{animation:goneOut .5s ease-in forwards}
+@keyframes custIn{from{opacity:0;transform:translateY(26px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes servedOut{0%{transform:scale(1);opacity:1}45%{transform:scale(1.22) rotate(-4deg);opacity:1}100%{transform:scale(.7) translateY(-18px);opacity:0}}
+@keyframes goneOut{to{opacity:0;transform:translateY(10px) scale(.85)}}
+
+.hint{
+  position:absolute;inset-inline:0;bottom:7px;text-align:center;
+  font-size:10.5px;color:rgba(255,225,190,.42);pointer-events:none;
+  transition:opacity .4s;z-index:4;
+}
+.hint.is-hidden{opacity:0}
+
+.counter{position:absolute;inset-inline:0;bottom:0;height:88px;z-index:1}
+.counter-body{
+  position:absolute;inset-inline:0;bottom:0;height:62px;
+  background:linear-gradient(180deg,#6b4529 0%,#4a2d1b 42%,#331f12 100%);
+  border-top:2px solid rgba(255,205,140,.42);
+  box-shadow:0 -8px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,225,180,.3);
+}
+.counter-body::after{
+  content:"";position:absolute;inset-inline:0;top:6px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,220,170,.22),transparent);
+}
+.counter-top{position:absolute;inset-inline:0;bottom:56px;height:10px;display:flex;justify-content:center;gap:26px;z-index:2}
+.plate{
+  width:26px;height:8px;border-radius:50%;
+  background:linear-gradient(180deg,#fff6e6,#d9c9b0);
+  box-shadow:0 3px 6px rgba(0,0,0,.45);
+}
+.chef{
+  position:absolute;bottom:44px;left:50%;transform:translateX(-50%);
+  font-size:36px;z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));
+  animation:chefIdle 2.8s ease-in-out infinite;
+}
+@keyframes chefIdle{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}
+
+/* ---------- TABS ---------- */
+.tabs{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  padding:8px 10px;background:rgba(16,11,8,.92);
+  border-top:1px solid var(--line);
+}
+.tab{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:7px 2px;border-radius:12px;font-size:10.5px;font-weight:700;color:var(--muted);
+  transition:background .18s,color .18s,transform .12s;
+}
+.tab span{font-size:15px;line-height:1}
+.tab:active{transform:scale(.95)}
+.tab.is-active{color:var(--gold);background:rgba(255,196,83,.10)}
+
+/* ---------- PANEL ---------- */
+.panel{
+  flex:0 0 auto;max-height:38dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:10px 12px 18px;
+  background:linear-gradient(180deg,#181009,#120c08);
+  border-top:1px solid rgba(255,199,132,.08);
+  scrollbar-width:none;
+}
+.panel::-webkit-scrollbar{display:none}
+
+.row{
+  display:flex;align-items:center;gap:10px;
+  padding:10px;margin-bottom:8px;border-radius:var(--radius);
+  background:linear-gradient(160deg,var(--card-2),var(--card));
+  border:1px solid var(--line);
+}
+.row.is-locked{opacity:.55}
+.row-ico{
+  width:44px;height:44px;flex:0 0 44px;border-radius:13px;display:grid;place-items:center;font-size:22px;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);
+}
+.row-body{flex:1 1 auto;min-width:0}
+.row-title{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800}
+.lvl{
+  font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;
+  background:rgba(255,196,83,.14);color:var(--gold);border:1px solid rgba(255,196,83,.25);
+}
+.row-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub b{color:var(--green);font-weight:800}
+
+.buy{
+  flex:0 0 auto;min-width:88px;padding:9px 10px;border-radius:14px;text-align:center;
+  font-size:12px;font-weight:900;line-height:1.2;
+  background:linear-gradient(180deg,#ffd57e,#eda22a);
+  color:#2a1a05;border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 4px 14px rgba(240,160,43,.3);
+  transition:transform .12s,box-shadow .2s,filter .2s;
+}
+.buy:active{transform:scale(.95)}
+.buy .cost{display:block;font-size:11px;font-weight:800;opacity:.75;margin-top:1px}
+.buy[disabled]{
+  background:rgba(255,255,255,.055);color:var(--muted);
+  border-color:rgba(255,255,255,.07);box-shadow:none;
+}
+.buy.can{animation:canBuy 2.4s ease-in-out infinite}
+@keyframes canBuy{0%,100%{box-shadow:0 4px 14px rgba(240,160,43,.28)}50%{box-shadow:0 4px 22px rgba(255,196,83,.55)}}
+
+.lockbar{height:4px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+.lockbar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-2),var(--gold));border-radius:99px;transition:width .4s}
+
+.section-title{font-size:11px;font-weight:800;color:var(--muted);margin:12px 4px 8px;letter-spacing:.3px}
+.section-title:first-child{margin-top:2px}
+
+.dish-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dish{
+  padding:10px;border-radius:16px;text-align:center;
+  background:linear-gradient(160deg,var(--card-2),var(--card));
+  border:1px solid var(--line);
+}
+.dish.is-locked{opacity:.5;filter:grayscale(.5)}
+.dish-ico{font-size:26px;line-height:1}
+.dish-name{font-size:12px;font-weight:800;margin-top:4px}
+.dish-note{font-size:10px;color:var(--muted);margin-top:2px}
+.dish-mult{font-size:10px;font-weight:800;color:var(--green);margin-top:3px}
+
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.stat{
+  padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line);
+}
+.stat-k{font-size:10.5px;color:var(--muted)}
+.stat-v{font-size:15px;font-weight:900;margin-top:2px}
+
+.ghost{
+  width:100%;padding:12px;border-radius:14px;font-size:13px;font-weight:800;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);margin-bottom:8px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.ghost:active{transform:scale(.98)}
+.ghost.danger{color:var(--red);border-color:rgba(248,114,114,.28);background:rgba(248,114,114,.08)}
+.ghost.gold{color:#2a1a05;background:linear-gradient(180deg,#ffd57e,#eda22a);border-color:rgba(255,255,255,.3)}
+
+/* ---------- FX ---------- */
+.fx{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.float{
+  position:absolute;transform:translate(-50%,-50%);
+  font-size:17px;font-weight:900;color:var(--gold);
+  text-shadow:0 2px 8px rgba(0,0,0,.65);
+  animation:floatUp .95s cubic-bezier(.2,.8,.3,1) forwards;
+  white-space:nowrap;
+}
+@keyframes floatUp{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
+  18%{opacity:1;transform:translate(-50%,-58%) scale(1.12)}
+  100%{opacity:0;transform:translate(-50%,-150%) scale(1)}
+}
+.coin{
+  position:absolute;width:14px;height:14px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3cd,#ffc453 55%,#e08f1c);
+  box-shadow:0 0 10px rgba(255,196,83,.7);
+  transition:transform .62s cubic-bezier(.4,0,.6,1),opacity .62s ease-in;
+}
+
+/* ---------- TOASTS ---------- */
+.toasts{
+  position:fixed;inset-inline:0;top:calc(10px + env(safe-area-inset-top));
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  z-index:80;pointer-events:none;padding:0 14px;
+}
+.toast{
+  max-width:100%;padding:10px 16px;border-radius:14px;
+  background:linear-gradient(160deg,#3a2a1c,#241a13);
+  border:1px solid rgba(255,196,83,.4);
+  box-shadow:0 10px 26px rgba(0,0,0,.5);
+  font-size:12.5px;font-weight:800;color:var(--cream);
+  display:flex;align-items:center;gap:8px;
+  animation:toastIn .35s cubic-bezier(.2,1.3,.4,1) both;
+}
+.toast.out{animation:toastOut .3s ease-in forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(-14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-10px) scale(.96)}}
+
+/* ---------- MODAL ---------- */
+.modal{
+  position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;
+  background:rgba(6,4,3,.72);backdrop-filter:blur(6px);
+  animation:fadeIn .25s ease-out;
+}
+.modal[hidden]{display:none}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-card{
+  width:100%;max-width:340px;padding:20px;border-radius:24px;text-align:center;
+  background:linear-gradient(165deg,#33241a,#1d1410);
+  border:1px solid rgba(255,196,83,.3);
+  box-shadow:0 24px 60px rgba(0,0,0,.6);
+  animation:popIn .34s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes popIn{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.modal-ico{font-size:44px;line-height:1}
+.modal-title{font-size:17px;font-weight:900;margin:8px 0 4px}
+.modal-text{font-size:12.5px;color:var(--muted);line-height:1.7}
+.modal-big{
+  font-size:28px;font-weight:900;margin:12px 0 2px;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff2cf,var(--gold) 60%,#e08f1c);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.modal-actions{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+}
+
+/* purchase feedback */
+.row.flash{animation:rowFlash .42s ease-out}
+@keyframes rowFlash{
+  0%{border-color:rgba(255,196,83,.9);box-shadow:0 0 0 0 rgba(255,196,83,.45)}
+  100%{border-color:var(--line);box-shadow:0 0 0 14px rgba(255,196,83,0)}
+}
+.cust.hurry{animation:bob 1s ease-in-out infinite, hurryPulse 1s ease-in-out infinite}
+@keyframes hurryPulse{0%,100%{border-color:rgba(255,222,178,.18)}50%{border-color:rgba(255,196,83,.7)}}
+
+
+/* ---------- short screens ---------- */
+@media (max-height: 730px){
+  .hud{padding:calc(6px + env(safe-area-inset-top)) 12px 8px}
+  .money{font-size:32px}
+  .brand-name{font-size:13px}
+  .scene{min-height:214px}
+  .panel{max-height:34dvh}
+  .counter{height:76px}
+  .counter-body{height:54px}
+  .counter-top{bottom:48px}
+  .chef{font-size:30px;bottom:38px}
+  .queue{bottom:82px;min-height:80px}
+  .cust{width:52px;padding:5px 0 4px}
+  .cust-face{font-size:20px}
+  .cust-val{font-size:9px}
+  .menu-board{top:6px;inset-inline-start:8px;min-width:92px;padding:4px 9px 5px}
+  .menu-title{font-size:7px}
+  .menu-dish{font-size:10px}
+  .menu-dish span:first-child{font-size:12px}
+  .wall-art{display:none}
+  .plant{display:none}
+  .shelf{display:none}
+  .tabs{padding:5px 8px}
+  .tab{font-size:9.5px;padding:5px 2px}
+  .tab span{font-size:13px}
+}
+@media (max-height: 620px){
+  .wall-art,.shelf{display:none}
+  .panel{max-height:30dvh}
+  .lamps{height:40px}
+}
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="hud">
+    <div class="hud-top">
+      <div class="brand">
+        <span class="brand-badge">🍽️</span>
+        <span class="brand-text">
+          <span class="brand-name">مطعم الباشا</span>
+          <span class="brand-stars" id="stars">⭐ 1.0</span>
+        </span>
+      </div>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="الصوت">🔊</button>
+    </div>
+
+    <div class="money-wrap">
+      <span class="money" id="money">0</span>
+      <span class="money-unit">جنيه</span>
+    </div>
+    <div class="income-line">
+      <span class="income-num" id="ips">0</span><span class="income-unit">في الثانية</span>
+      <span class="combo" id="combo">×1</span>
+    </div>
+  </header>
+
+  <main class="scene" id="scene">
+    <div class="lamps"><i></i><i></i><i></i></div>
+    <div class="menu-board">
+      <div class="menu-title">قائمة النهاردة</div>
+      <div class="menu-dish"><span id="menuEmoji">🥙</span><span id="menuName">فول وطعمية</span></div>
+    </div>
+    <div class="plant">🪴</div>
+    <div class="wall-art"></div>
+    <div class="shelf"><i></i><i></i><i></i><i></i></div>
+    <div class="floor"></div>
+    <div class="hint" id="hint">دوس على الزبون عشان تخدمه</div>
+    <div class="queue" id="queue"></div>
+    <div class="counter">
+      <div class="chef" id="chef">👨‍🍳</div>
+      <div class="counter-top">
+        <span class="plate"></span><span class="plate"></span><span class="plate"></span>
+      </div>
+      <div class="counter-body"></div>
+    </div>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab is-active" type="button" data-tab="stations"><span>🏗️</span>المحطات</button>
+    <button class="tab" type="button" data-tab="staff"><span>👥</span>الطاقم</button>
+    <button class="tab" type="button" data-tab="dishes"><span>🍲</span>الأطباق</button>
+    <button class="tab" type="button" data-tab="more"><span>⚙️</span>أكتر</button>
+  </nav>
+
+  <section class="panel" id="panel"></section>
+
+</div>
+
+<div class="fx" id="fx"></div>
+<div class="toasts" id="toasts"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script>
+/* =========================================================
+   مطعم الباشا — idle restaurant tycoon
+   single-file game logic, no dependencies
+   ========================================================= */
+(function () {
+  'use strict';
+
+  /* ---------------- balance ---------------- */
+  var SAVE_KEY = 'bashas-restaurant-v1';
+  var OFFLINE_RATE = 0.5;
+  var OFFLINE_CAP_SEC = 8 * 3600;
+  var ARRIVE_SEC = 2.2;
+  var MAX_QUEUE = 4;
+  var CUSTOMER_LIFE = 11;
+  var COMBO_WINDOW = 2.6;
+  var COMBO_MAX = 10;
+
+  var STATIONS = [
+    { id:'kitchen', name:'المطبخ',        emoji:'🍳', desc:'الشيف بيطبخ الأوردرات',         baseCost:40,        growth:1.45, baseIncome:1,        unlock:0 },
+    { id:'tables',  name:'الطاولات',      emoji:'🪑', desc:'زباين أكتر قاعدة',               baseCost:600,       growth:1.45, baseIncome:9,        unlock:841 },
+    { id:'cashier', name:'الكاشير',       emoji:'🧾', desc:'الفلوس بتتحصّل أسرع',            baseCost:9000,      growth:1.45, baseIncome:110,      unlock:69769 },
+    { id:'decor',   name:'الديكور',       emoji:'🪔', desc:'المكان يبقى أحلى والزباين أكتر',  baseCost:150000,    growth:1.45, baseIncome:1500,     unlock:17730640 },
+    { id:'floor2',  name:'الطابق التاني', emoji:'🏢', desc:'مساحة أكبر للزباين',             baseCost:2500000,   growth:1.45, baseIncome:20000,    unlock:4650590969 },
+    { id:'branch',  name:'فرع تاني',      emoji:'🏬', desc:'مطعم جديد في مدينة تانية',       baseCost:40000000,  growth:1.45, baseIncome:280000,   unlock:139675259829 },
+    { id:'chain',   name:'سلسلة مطاعم',   emoji:'🏙️', desc:'مطاعم في كل حتة',                baseCost:700000000, growth:1.45, baseIncome:4000000,  unlock:4897333268305 }
+  ];
+
+  var STAFF = [
+    { id:'chef',       name:'شيف',       emoji:'👨‍🍳', desc:'دخل المطبخ',        target:'kitchen', baseCost:300,     growth:1.6, effect:1.12, max:10 },
+    { id:'waiter',     name:'نادل',      emoji:'🧑‍🍳', desc:'دخل الطاولات',      target:'tables',  baseCost:4000,    growth:1.6, effect:1.12, max:10 },
+    { id:'accountant', name:'محاسب',     emoji:'🧮', desc:'دخل الكاشير',        target:'cashier', baseCost:60000,   growth:1.6, effect:1.12, max:10 },
+    { id:'designer',   name:'ديكوراتير', emoji:'🎨', desc:'دخل الديكور',        target:'decor',   baseCost:1000000, growth:1.6, effect:1.12, max:10 },
+    { id:'manager',    name:'مدير',      emoji:'🕴️', desc:'كل حاجة في المطعم',  target:'all',     baseCost:200000,  growth:1.8, effect:1.06, max:8 }
+  ];
+
+  var DISHES = [
+    { id:'foul',     name:'فول وطعمية',   emoji:'🥙', at:0,                 mult:1   },
+    { id:'koshary',  name:'كشري',         emoji:'🍛', at:180,               mult:1.5 },
+    { id:'molokhia', name:'ملوخية',       emoji:'🥬', at:29911,             mult:2.2 },
+    { id:'kebab',    name:'مشويات',       emoji:'🍖', at:4857841,           mult:3.2 },
+    { id:'sayadiya', name:'صيادية',       emoji:'🐟', at:3093265699,        mult:4.6 },
+    { id:'sweets',   name:'حلويات شرقية', emoji:'🍮', at:139651625229,      mult:6.5 },
+    { id:'shawarma', name:'شاورما',       emoji:'🌯', at:4896664216106,     mult:9   },
+    { id:'seafood',  name:'سي فود',       emoji:'🦐', at:155309705603569,   mult:13  }
+  ];
+
+  var FACES = ['🧑','👨','👩','🧕','👨‍🦱','👩‍🦰','🧔','👦','👧','🧓','👨‍🦳','👩‍🦱'];
+
+  /* ---------------- economy (pure functions) ---------------- */
+  function dishMult(totalEarned) {
+    var m = 1;
+    for (var i = 0; i < DISHES.length; i++) if (totalEarned >= DISHES[i].at) m = DISHES[i].mult;
+    return m;
+  }
+  function totalLevels(levels) {
+    var t = 0;
+    for (var k in levels) if (Object.prototype.hasOwnProperty.call(levels, k)) t += levels[k];
+    return t;
+  }
+  function starsOf(levels) {
+    return Math.min(5, 1 + Math.floor(totalLevels(levels) / 12) * 0.5);
+  }
+  function globalMult(levels, staff) {
+    return Math.pow(1.06, staff.manager || 0) * (1 + 0.05 * (starsOf(levels) - 1));
+  }
+  function dishFactor(totalEarned) {
+    return 1 + (dishMult(totalEarned) - 1) * 0.12;
+  }
+  function stationIncome(st, levels, staff, gm) {
+    var lvl = levels[st.id] || 0;
+    if (lvl <= 0) return 0;
+    var inc = st.baseIncome * lvl;
+    var ms = Math.floor(lvl / 10);
+    if (ms > 0) inc *= Math.pow(1.25, ms);
+    for (var i = 0; i < STAFF.length; i++) {
+      var s = STAFF[i];
+      if (s.target === st.id) inc *= Math.pow(s.effect, staff[s.id] || 0);
+    }
+    return inc * gm;
+  }
+  function ipsOf(levels, staff) {
+    var gm = globalMult(levels, staff);
+    var sum = 0;
+    for (var i = 0; i < STATIONS.length; i++) sum += stationIncome(STATIONS[i], levels, staff, gm);
+    return sum;
+  }
+  function stationCost(st, lvl) { return Math.ceil(st.baseCost * Math.pow(st.growth, lvl)); }
+  function staffCost(s, count) { return Math.ceil(s.baseCost * Math.pow(s.growth, count)); }
+  function stationIncomeAt(st, levels, staff) {
+    return stationIncome(st, levels, staff, globalMult(levels, staff));
+  }
+
+  /* ---------------- state ---------------- */
+  function defaultState() {
+    return {
+      v: 1,
+      money: 0,
+      totalEarned: 0,
+      stations: {},
+      staff: {},
+      served: 0,
+      sound: true,
+      vibrate: true,
+      seenDishes: {},
+      startedAt: Date.now(),
+      lastSeen: Date.now()
+    };
+  }
+
+  var S = load() || defaultState();
+
+
+  var customers = [];
+  var customerSeq = 0;
+  var combo = 0, comboUntil = 0;
+  var arriveTimer = 1.4;
+  var displayMoney = S.money;
+  var deferredInstall = null;
+  var activeTab = 'stations';
+  var panelSignature = '';
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return null;
+      var base = defaultState();
+      for (var k in base) if (!(k in d)) d[k] = base[k];
+      if (!d.stations || typeof d.stations !== 'object') d.stations = {};
+      if (!d.staff || typeof d.staff !== 'object') d.staff = {};
+      if (!d.seenDishes || typeof d.seenDishes !== 'object') d.seenDishes = {};
+      d.money = Number(d.money) || 0;
+      d.totalEarned = Number(d.totalEarned) || 0;
+      return d;
+    } catch (e) { return null; }
+  }
+  function save() {
+    try {
+      S.lastSeen = Date.now();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+    } catch (e) { /* storage full or blocked */ }
+  }
+
+  /* ---------------- formatting ---------------- */
+  function fmt(n) {
+    n = Math.floor(n);
+    if (n < 1000) return String(n);
+    if (n < 1e6) return trim(n / 1e3) + ' ألف';
+    if (n < 1e9) return trim(n / 1e6) + ' مليون';
+    if (n < 1e12) return trim(n / 1e9) + ' مليار';
+    if (n < 1e15) return trim(n / 1e12) + ' تريليون';
+    if (n < 1e18) return trim(n / 1e15) + ' كوادرليون';
+    return trim(n / 1e18) + ' كوينتليون';
+  }
+  function trim(x) {
+    var v = x >= 100 ? Math.round(x) : Math.round(x * 10) / 10;
+    return String(v);
+  }
+  function fmtRate(n) {
+    if (n < 10) return (Math.round(n * 10) / 10).toString();
+    return fmt(n);
+  }
+  function fmtDuration(sec) {
+    sec = Math.floor(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+    if (h > 0) return h + ' ساعة' + (m > 0 ? ' و' + m + ' دقيقة' : '');
+    if (m > 0) return m + ' دقيقة';
+    return Math.max(1, sec) + ' ثانية';
+  }
+
+  /* ---------------- dom ---------------- */
+  var $ = function (s) { return document.querySelector(s); };
+  var moneyEl = $('#money'), ipsEl = $('#ips'), starsEl = $('#stars');
+  var queueEl = $('#queue'), panelEl = $('#panel'), tabsEl = $('#tabs');
+  var fxEl = $('#fx'), toastsEl = $('#toasts'), modalEl = $('#modal'), modalCard = $('#modalCard');
+  var comboEl = $('#combo'), hintEl = $('#hint'), soundBtn = $('#soundBtn');
+  var menuEmojiEl = $('#menuEmoji'), menuNameEl = $('#menuName');
+
+  /* ---------------- audio ---------------- */
+  var ac = null;
+  function ctx() {
+    if (!S.sound) return null;
+    try {
+      if (!ac) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ac = new AC();
+      }
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, gain, delay) {
+    var a = ctx(); if (!a) return;
+    var t0 = a.currentTime + (delay || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain || 0.12, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function sfxServe() { tone(760, 0.09, 'sine', 0.14, 0); tone(1180, 0.10, 'sine', 0.10, 0.055); }
+  function sfxBuy() { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.13, 'triangle', 0.10, i * 0.055); }); }
+  function sfxUnlock() { [659, 784, 988, 1318].forEach(function (f, i) { tone(f, 0.2, 'sine', 0.11, i * 0.085); }); }
+  function sfxOffline() { tone(392, 0.2, 'sine', 0.1, 0); tone(587, 0.28, 'sine', 0.1, 0.1); }
+  function buzz(ms) {
+    if (!S.vibrate) return;
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+  }
+
+  /* ---------------- fx ---------------- */
+  function floatAt(x, y, text, cls) {
+    var d = document.createElement('div');
+    d.className = 'float' + (cls ? ' ' + cls : '');
+    d.textContent = text;
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
+    fxEl.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 1000);
+  }
+  function coinFly(x, y) {
+    var m = moneyEl.getBoundingClientRect();
+    var d = document.createElement('div');
+    d.className = 'coin';
+    d.style.left = (x - 7) + 'px';
+    d.style.top = (y - 7) + 'px';
+    fxEl.appendChild(d);
+    var dx = (m.left + m.width / 2) - x;
+    var dy = (m.top + m.height / 2) - y;
+    requestAnimationFrame(function () {
+      d.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(.5)';
+      d.style.opacity = '0.2';
+    });
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 680);
+  }
+  function toast(text, emoji) {
+    var t = document.createElement('div');
+    t.className = 'toast';
+    t.innerHTML = '<span>' + (emoji || '✨') + '</span><span></span>';
+    t.lastChild.textContent = text;
+    toastsEl.appendChild(t);
+    setTimeout(function () {
+      t.classList.add('out');
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 320);
+    }, 2600);
+  }
+
+  /* ---------------- customers ---------------- */
+  function currentDish() {
+    var d = DISHES[0];
+    for (var i = 0; i < DISHES.length; i++) if (S.totalEarned >= DISHES[i].at) d = DISHES[i];
+    return d;
+  }
+  function customerValue() {
+    var rate = ipsOf(S.stations, S.staff);
+    return Math.max(2, rate * 0.4) * dishFactor(S.totalEarned);
+  }
+  function comboMult() { return 1 + Math.min(COMBO_MAX, combo) * 0.1; }
+
+  function spawnCustomer() {
+    var el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'cust';
+    var face = FACES[Math.floor(Math.random() * FACES.length)];
+    var dish = currentDish();
+    var v = customerValue();
+    el.innerHTML = '<span class="cust-dish"></span><span class="cust-face"></span><span class="cust-val"></span>';
+    el.querySelector('.cust-dish').textContent = dish.emoji;
+    el.querySelector('.cust-face').textContent = face;
+    el.querySelector('.cust-val').textContent = '+' + fmt(v);
+    var c = { id: ++customerSeq, el: el, value: v, born: performance.now(), alive: true };
+    el.addEventListener('click', function (ev) { serve(c, ev); });
+    queueEl.appendChild(el);
+    customers.push(c);
+    if (customers.length > 8) pruneQueue();
+    return c;
+  }
+
+  function pruneQueue() {
+    customers = customers.filter(function (c) { return c.alive; });
+  }
+
+  function serve(c, ev) {
+    if (!c.alive) return;
+    c.alive = false;
+    var gain = c.value * comboMult();
+    S.money += gain;
+    S.totalEarned += gain;
+    S.served++;
+    combo = Math.min(COMBO_MAX + 1, combo + 1);
+    comboUntil = performance.now() + COMBO_WINDOW * 1000;
+    var r = c.el.getBoundingClientRect();
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (ev && ev.clientX) { x = ev.clientX; y = ev.clientY; }
+    floatAt(x, y, '+' + fmt(gain));
+    coinFly(x, y);
+    sfxServe();
+    buzz(12);
+    c.el.classList.add('is-served');
+    setTimeout(function () { if (c.el.parentNode) c.el.parentNode.removeChild(c.el); }, 440);
+    hintEl.classList.add('is-hidden');
+    updateCombo();
+  }
+
+  function autoServe(c) {
+    if (!c.alive) return;
+    c.alive = false;
+    var gain = c.value;
+    S.money += gain;
+    S.totalEarned += gain;
+    S.served++;
+    var r = c.el.getBoundingClientRect();
+    floatAt(r.left + r.width / 2, r.top + r.height / 2, '+' + fmt(gain));
+    c.el.classList.add('is-served');
+    setTimeout(function () { if (c.el.parentNode) c.el.parentNode.removeChild(c.el); }, 440);
+  }
+
+  function updateCombo() {
+    var on = combo > 1 && performance.now() < comboUntil;
+    comboEl.textContent = '×' + (Math.round(comboMult() * 10) / 10);
+    comboEl.classList.toggle('is-on', on);
+  }
+
+  /* ---------------- purchasing ---------------- */
+  function buyStation(id) {
+    var st = null;
+    for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].id === id) st = STATIONS[i];
+    if (!st) return;
+    var lvl = S.stations[id] || 0;
+    if (S.totalEarned < st.unlock && lvl === 0) return;
+    var cost = stationCost(st, lvl);
+    if (S.money < cost) { nope(); return; }
+    S.money -= cost;
+    S.stations[id] = lvl + 1;
+    sfxBuy(); buzz(24);
+    var row = panelEl.querySelector('[data-row="' + id + '"]');
+    if (row) { row.classList.add('flash'); setTimeout(function () { row.classList.remove('flash'); }, 420); }
+    afterBuy(st, lvl + 1);
+  }
+  function buyStaff(id) {
+    var s = null;
+    for (var i = 0; i < STAFF.length; i++) if (STAFF[i].id === id) s = STAFF[i];
+    if (!s) return;
+    var count = S.staff[id] || 0;
+    if (s.max && count >= s.max) { toast('وصلت للحد الأقصى من ' + s.name, '🚫'); return; }
+    var cost = staffCost(s, count);
+    if (S.money < cost) { nope(); return; }
+    S.money -= cost;
+    S.staff[id] = count + 1;
+    sfxBuy(); buzz(24);
+    afterBuy(s, count + 1);
+  }
+  function afterBuy() {
+    checkUnlocks();
+    renderPanel(true);
+  }
+  function nope() {
+    buzz(8);
+    moneyEl.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }],
+      { duration: 220 }
+    );
+  }
+
+  /* ---------------- unlocks ---------------- */
+  function checkUnlocks() {
+    for (var i = 0; i < DISHES.length; i++) {
+      var d = DISHES[i];
+      if (S.totalEarned >= d.at && !S.seenDishes[d.id]) {
+        S.seenDishes[d.id] = 1;
+        if (d.at > 0) {
+          toast('طبق جديد: ' + d.name + ' — دخل ×' + d.mult, d.emoji);
+          sfxUnlock();
+        }
+      }
+    }
+    for (var j = 0; j < STATIONS.length; j++) {
+      var st = STATIONS[j];
+      var key = 'st_' + st.id;
+      if (S.totalEarned >= st.unlock && !S.seenDishes[key]) {
+        S.seenDishes[key] = 1;
+        if (st.unlock > 0) {
+          unlockModal(st);
+        }
+      }
+    }
+  }
+
+  /* ---------------- rendering ---------------- */
+  function moneyText(v) { return fmt(v); }
+
+  function renderHud() {
+    var txt = moneyText(displayMoney);
+    moneyEl.textContent = txt;
+    moneyEl.style.fontSize = txt.length > 12 ? '26px' : txt.length > 9 ? '32px' : '40px';
+    var rate = ipsOf(S.stations, S.staff, S.totalEarned);
+    ipsEl.textContent = fmtRate(rate);
+    starsEl.textContent = '⭐ ' + starsOf(S.stations).toFixed(1);
+    var d = currentDish();
+    if (menuEmojiEl && menuEmojiEl.textContent !== d.emoji) menuEmojiEl.textContent = d.emoji;
+    if (menuNameEl && menuNameEl.textContent !== d.name) menuNameEl.textContent = d.name;
+  }
+
+  function stationRow(st) {
+    var lvl = S.stations[st.id] || 0;
+    var unlocked = lvl > 0 || S.totalEarned >= st.unlock;
+    if (!unlocked) {
+      var pct = Math.min(100, (S.totalEarned / st.unlock) * 100);
+      return '<div class="row is-locked" data-row="' + st.id + '">' +
+        '<div class="row-ico">🔒</div>' +
+        '<div class="row-body">' +
+          '<div class="row-title">' + st.name + '</div>' +
+          '<div class="row-sub">يفتح عند ' + fmt(st.unlock) + ' جنيه إجمالي</div>' +
+          '<div class="lockbar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '</div>' +
+        '<button class="buy" type="button" disabled>مقفول</button>' +
+      '</div>';
+    }
+    var cost = stationCost(st, lvl);
+    var inc = stationIncomeAt(st, S.stations, S.staff, S.totalEarned);
+    var can = S.money >= cost;
+    return '<div class="row" data-row="' + st.id + '">' +
+      '<div class="row-ico">' + st.emoji + '</div>' +
+      '<div class="row-body">' +
+        '<div class="row-title">' + st.name + (lvl > 0 ? '<span class="lvl">مستوى ' + lvl + '</span>' : '') + '</div>' +
+        '<div class="row-sub">' + (lvl > 0 ? '<b>' + fmtRate(inc) + '</b> في الثانية · ' : '') + st.desc + '</div>' +
+      '</div>' +
+      '<button class="buy' + (can ? ' can' : '') + '" type="button" data-buy-station="' + st.id + '"' + (can ? '' : ' disabled') + '>' +
+        (lvl > 0 ? 'طوّر' : 'افتح') + '<span class="cost">' + fmt(cost) + '</span>' +
+      '</button>' +
+    '</div>';
+  }
+
+  function staffRow(s) {
+    var count = S.staff[s.id] || 0;
+    var capped = s.max && count >= s.max;
+    var cost = staffCost(s, count);
+    var can = !capped && S.money >= cost;
+    var targetName = s.target === 'all' ? 'كل حاجة' : (function () {
+      for (var i = 0; i < STATIONS.length; i++) if (STATIONS[i].id === s.target) return STATIONS[i].name;
+      return s.target;
+    })();
+    return '<div class="row" data-row="' + s.id + '">' +
+      '<div class="row-ico">' + s.emoji + '</div>' +
+      '<div class="row-body">' +
+        '<div class="row-title">' + s.name + (count > 0 ? '<span class="lvl">×' + count + ' / ' + s.max + '</span>' : '') + '</div>' +
+        '<div class="row-sub">+' + Math.round((s.effect - 1) * 100) + '% على ' + targetName + '</div>' +
+      '</div>' +
+      (capped
+        ? '<button class="buy" type="button" disabled>الحد الأقصى</button>'
+        : '<button class="buy' + (can ? ' can' : '') + '" type="button" data-buy-staff="' + s.id + '"' + (can ? '' : ' disabled') + '>وظّف<span class="cost">' + fmt(cost) + '</span></button>') +
+    '</div>';
+  }
+
+  function dishesHTML() {
+    var cur = currentDish();
+    var out = '<div class="dish-grid">';
+    for (var i = 0; i < DISHES.length; i++) {
+      var d = DISHES[i];
+      var unlocked = S.totalEarned >= d.at;
+      out += '<div class="dish' + (unlocked ? '' : ' is-locked') + '">' +
+        '<div class="dish-ico">' + d.emoji + '</div>' +
+        '<div class="dish-name">' + d.name + '</div>' +
+        '<div class="dish-note">' + (unlocked ? (d.id === cur.id ? 'الطبق الحالي' : 'اتفتح') : 'عند ' + fmt(d.at)) + '</div>' +
+        '<div class="dish-mult">دخل ×' + d.mult + '</div>' +
+      '</div>';
+    }
+    out += '</div>';
+    return out;
+  }
+
+  function moreHTML() {
+    var rate = ipsOf(S.stations, S.staff, S.totalEarned);
+    var lvls = totalLevels(S.stations);
+    var out = '<div class="stats">' +
+      '<div class="stat"><div class="stat-k">إجمالي الأرباح</div><div class="stat-v">' + fmt(S.totalEarned) + '</div></div>' +
+      '<div class="stat"><div class="stat-k">الدخل في الثانية</div><div class="stat-v">' + fmtRate(rate) + '</div></div>' +
+      '<div class="stat"><div class="stat-k">عدد الترقيات</div><div class="stat-v">' + lvls + '</div></div>' +
+      '<div class="stat"><div class="stat-k">زباين اتخدموا</div><div class="stat-v">' + fmt(S.served) + '</div></div>' +
+    '</div>';
+    if (deferredInstall) {
+      out += '<button class="ghost gold" type="button" data-action="install">📲 ثبّت اللعبة على الموبايل</button>';
+    }
+    out += '<button class="ghost" type="button" data-action="sound">' + (S.sound ? '🔊 الصوت شغال' : '🔇 الصوت مقفول') + '</button>';
+    out += '<button class="ghost" type="button" data-action="vibrate">' + (S.vibrate ? '📳 الاهتزاز شغال' : '📴 الاهتزاز مقفول') + '</button>';
+    out += '<button class="ghost danger" type="button" data-action="reset">🗑️ تصفير اللعبة</button>';
+    out += '<div class="section-title">اللعبة بتتحفظ لوحدها على المتصفح · تشتغل أوفلاين</div>';
+    return out;
+  }
+
+  function panelHTML() {
+    if (activeTab === 'stations') {
+      var out = '<div class="section-title">طوّر كل حاجة في المطعم</div>';
+      for (var i = 0; i < STATIONS.length; i++) out += stationRow(STATIONS[i]);
+      return out;
+    }
+    if (activeTab === 'staff') {
+      var s = '<div class="section-title">الطاقم بيرفع دخل المطعم</div>';
+      for (var j = 0; j < STAFF.length; j++) s += staffRow(STAFF[j]);
+      return s;
+    }
+    if (activeTab === 'dishes') return '<div class="section-title">كل طبق جديد بيرفع دخل المطعم كله</div>' + dishesHTML();
+    return moreHTML();
+  }
+
+  function renderPanel(force) {
+    var html = panelHTML();
+    if (!force && html === panelSignature) return;
+    panelSignature = html;
+    panelEl.innerHTML = html;
+  }
+
+  /* panel clicks */
+  panelEl.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-buy-station]');
+    if (b) { buyStation(b.getAttribute('data-buy-station')); return; }
+    var s = e.target.closest('[data-buy-staff]');
+    if (s) { buyStaff(s.getAttribute('data-buy-staff')); return; }
+    var a = e.target.closest('[data-action]');
+    if (!a) return;
+    var act = a.getAttribute('data-action');
+    if (act === 'sound') { S.sound = !S.sound; soundBtn.classList.toggle('is-off', !S.sound); renderPanel(true); save(); }
+    if (act === 'vibrate') { S.vibrate = !S.vibrate; buzz(15); renderPanel(true); save(); }
+    if (act === 'reset') { confirmReset(); }
+    if (act === 'install') { doInstall(); }
+  });
+
+  tabsEl.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-tab]');
+    if (!t) return;
+    activeTab = t.getAttribute('data-tab');
+    var all = tabsEl.querySelectorAll('.tab');
+    for (var i = 0; i < all.length; i++) all[i].classList.toggle('is-active', all[i] === t);
+    renderPanel(true);
+    panelEl.scrollTop = 0;
+  });
+
+  soundBtn.addEventListener('click', function () {
+    S.sound = !S.sound;
+    soundBtn.textContent = S.sound ? '🔊' : '🔇';
+    soundBtn.classList.toggle('is-off', !S.sound);
+    save();
+    if (activeTab === 'more') renderPanel(true);
+  });
+
+  /* ---------------- modals ---------------- */
+  function openModal(html) {
+    modalCard.innerHTML = html;
+    modalEl.hidden = false;
+  }
+  function closeModal() { modalEl.hidden = true; }
+
+  modalEl.addEventListener('click', function (e) {
+    if (e.target === modalEl) return;
+    var b = e.target.closest('[data-modal]');
+    if (!b) return;
+    var act = b.getAttribute('data-modal');
+    if (act === 'claim') {
+      var amt = Number(b.getAttribute('data-amount')) || 0;
+      S.money += amt;
+      S.totalEarned += amt;
+      closeModal();
+      sfxBuy(); buzz(30);
+      var r = moneyEl.getBoundingClientRect();
+      floatAt(r.left + r.width / 2, r.top + r.height, '+' + fmt(amt));
+      renderPanel(true);
+    }
+    if (act === 'close') closeModal();
+    if (act === 'reset-yes') {
+      var keepSound = S.sound, keepVib = S.vibrate;
+      S = defaultState();
+      S.sound = keepSound; S.vibrate = keepVib;
+      customers.forEach(function (c) { if (c.el.parentNode) c.el.parentNode.removeChild(c.el); });
+      customers = []; combo = 0; displayMoney = 0;
+      save(); closeModal(); renderPanel(true); renderHud();
+      toast('اللعبة اتصفّرت — يلا من الأول', '🔄');
+    }
+  });
+
+  function unlockModal(st) {
+    if (!modalEl.hidden) { toast('اتفتح: ' + st.name, st.emoji); sfxUnlock(); return; }
+    openModal(
+      '<div class="modal-ico">' + st.emoji + '</div>' +
+      '<div class="modal-title">اتفتح: ' + st.name + '</div>' +
+      '<div class="modal-text">' + st.desc + '</div>' +
+      '<div class="modal-actions">' +
+        '<button class="ghost gold" type="button" data-modal="close">يلا نطوّر</button>' +
+      '</div>'
+    );
+    sfxUnlock();
+    buzz(30);
+  }
+
+  function confirmReset() {
+    openModal(
+      '<div class="modal-ico">⚠️</div>' +
+      '<div class="modal-title">تصفير اللعبة؟</div>' +
+      '<div class="modal-text">كل الفلوس والترقيات والطاقم هيتمسحوا. مفيش رجوع.</div>' +
+      '<div class="modal-actions">' +
+        '<button class="ghost danger" type="button" data-modal="reset-yes">أيوه، امسح كل حاجة</button>' +
+        '<button class="ghost" type="button" data-modal="close">لأ خليني</button>' +
+      '</div>'
+    );
+  }
+
+  function offlineModal(gain, away) {
+    openModal(
+      '<div class="modal-ico">🕒</div>' +
+      '<div class="modal-title">وانت مش موجود</div>' +
+      '<div class="modal-text">المطعم فضل شغال ' + fmtDuration(away) + ' وربح:</div>' +
+      '<div class="modal-big">' + fmt(gain) + ' جنيه</div>' +
+      '<div class="modal-text">ده ' + Math.round(OFFLINE_RATE * 100) + '% من دخلك (بحد أقصى 8 ساعات).</div>' +
+      '<div class="modal-actions">' +
+        '<button class="ghost gold" type="button" data-modal="claim" data-amount="' + Math.floor(gain) + '">استلم الفلوس</button>' +
+      '</div>'
+    );
+    sfxOffline();
+  }
+
+  /* ---------------- install (PWA) ---------------- */
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    if (activeTab === 'more') renderPanel(true);
+  });
+  function doInstall() {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    deferredInstall.userChoice.then(function () {
+      deferredInstall = null;
+      renderPanel(true);
+    });
+  }
+  window.addEventListener('appinstalled', function () {
+    deferredInstall = null;
+    toast('اللعبة اتثبتت على الموبايل', '📲');
+    renderPanel(true);
+  });
+
+  /* ---------------- main loop ---------------- */
+  var lastFrame = performance.now();
+  var lastPanelCheck = 0;
+  var lastSave = Date.now();
+
+  function tick(now) {
+    var dt = Math.min(0.5, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    var rate = ipsOf(S.stations, S.staff, S.totalEarned);
+    if (rate > 0) {
+      var gain = rate * dt;
+      S.money += gain;
+      S.totalEarned += gain;
+    }
+
+    /* customers */
+    var live = 0;
+    for (var i = 0; i < customers.length; i++) if (customers[i].alive) live++;
+    arriveTimer -= dt;
+    if (arriveTimer <= 0) {
+      if (live < MAX_QUEUE) spawnCustomer();
+      arriveTimer = ARRIVE_SEC;
+    }
+    /* leave + auto serve */
+    var cashierLvl = S.stations.cashier || 0;
+    var noStations = totalLevels(S.stations) === 0;
+    for (var j = 0; j < customers.length; j++) {
+      var c = customers[j];
+      if (!c.alive) continue;
+      var age = (now - c.born) / 1000;
+      if (noStations && age > 2.5) { autoServe(c); continue; }
+      if (cashierLvl >= 2 && age > 1.1) {
+        var chance = Math.min(0.85, 0.045 * cashierLvl) * dt * 2.2;
+        if (Math.random() < chance) { autoServe(c); continue; }
+      }
+      if (age > CUSTOMER_LIFE) {
+        c.alive = false;
+        c.el.classList.add('is-gone');
+        (function (el) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520); })(c.el);
+      }
+    }
+    if (customers.length > 12) pruneQueue();
+
+    /* combo decay */
+    if (combo > 0 && now > comboUntil) { combo = 0; updateCombo(); }
+
+    /* money display smoothing */
+    var diff = S.money - displayMoney;
+    if (Math.abs(diff) < 0.5) displayMoney = S.money;
+    else displayMoney += diff * Math.min(1, dt * 9);
+    renderHud();
+
+    /* periodic refresh of buy buttons */
+    if (now - lastPanelCheck > 260) {
+      lastPanelCheck = now;
+      renderPanel(false);
+    }
+
+    if (now - lastSave > 5000) { lastSave = now; save(); }
+
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------- boot ---------------- */
+  function boot() {
+    try {
+      if (location.search.indexOf('demo') > -1) {
+        S.money = 40000; S.totalEarned = 42000;
+        S.stations = { kitchen: 7, tables: 4, cashier: 2 };
+        S.staff = { chef: 3, waiter: 1 };
+        S.served = 128;
+        displayMoney = S.money;
+        for (var di = 0; di < 3; di++) spawnCustomer();
+      }
+    } catch (e) {}
+
+    soundBtn.textContent = S.sound ? '🔊' : '🔇';
+    soundBtn.classList.toggle('is-off', !S.sound);
+    renderPanel(true);
+    renderHud();
+
+    /* offline earnings */
+    var awaySec = (Date.now() - (S.lastSeen || Date.now())) / 1000;
+    if (awaySec > 60) {
+      var rate = ipsOf(S.stations, S.staff, S.totalEarned);
+      var gain = Math.min(OFFLINE_CAP_SEC, awaySec) * rate * OFFLINE_RATE;
+      if (gain >= 1) offlineModal(gain, awaySec);
+    }
+
+    checkUnlocks();
+    setTimeout(function () { hintEl.classList.add('is-hidden'); }, 9000);
+    requestAnimationFrame(tick);
+  }
+
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+  window.addEventListener('pagehide', save);
+  window.addEventListener('beforeunload', save);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      try { navigator.serviceWorker.register('./sw.js').catch(function () {}); } catch (e) {}
+    });
+  }
+
+  boot();
+
+  /* for the balance simulator */
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      STATIONS: STATIONS, STAFF: STAFF, DISHES: DISHES,
+      stationCost: stationCost, staffCost: staffCost,
+      stationIncomeAt: stationIncomeAt, ipsOf: ipsOf,
+      dishMult: dishMult, starsOf: starsOf
+    };
+  }
+})();
+
+</script>
+</body>
+</html>

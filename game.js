@@ -384,8 +384,7 @@
       if (S.totalEarned >= st.unlock && !S.seenDishes[key]) {
         S.seenDishes[key] = 1;
         if (st.unlock > 0) {
-          toast('اتفتح: ' + st.name, st.emoji);
-          sfxUnlock();
+          unlockModal(st);
         }
       }
     }
@@ -581,6 +580,20 @@
       toast('اللعبة اتصفّرت — يلا من الأول', '🔄');
     }
   });
+
+  function unlockModal(st) {
+    if (!modalEl.hidden) { toast('اتفتح: ' + st.name, st.emoji); sfxUnlock(); return; }
+    openModal(
+      '<div class="modal-ico">' + st.emoji + '</div>' +
+      '<div class="modal-title">اتفتح: ' + st.name + '</div>' +
+      '<div class="modal-text">' + st.desc + '</div>' +
+      '<div class="modal-actions">' +
+        '<button class="ghost gold" type="button" data-modal="close">يلا نطوّر</button>' +
+      '</div>'
+    );
+    sfxUnlock();
+    buzz(30);
+  }
 
   function confirmReset() {
     openModal(
