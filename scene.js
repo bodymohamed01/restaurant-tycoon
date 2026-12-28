@@ -620,11 +620,21 @@
     return top;
   }
 
-  function drawBubble(sx, sy, text, hot) {
+  function drawBubble(sx, sy, text, hot, name) {
     ctx.font = 'bold 11px system-ui, sans-serif';
     var w = ctx.measureText(text).width + 15;
     var h = 18;
     var x = sx - w / 2, y = sy - h - 2;
+    if (name) {
+      ctx.font = '700 8px system-ui, sans-serif';
+      var nw = ctx.measureText(name).width + 10;
+      roundRect(sx - nw / 2, y - 11, nw, 11, 5.5, hot ? 'rgba(166,75,42,.92)' : 'rgba(43,33,25,.72)');
+      ctx.fillStyle = '#FFE6BD';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(name, sx, y - 5.2);
+      ctx.font = 'bold 11px system-ui, sans-serif';
+    }
     roundRect(x, y, w, h, 9, hot ? 'rgba(227,160,25,.97)' : 'rgba(43,33,25,.9)');
     ctx.fillStyle = hot ? '#2B2119' : '#F4E9D8';
     ctx.textAlign = 'center';
@@ -770,10 +780,10 @@
                 ctx.stroke();
               }
               var tb = TABLES[c.table] ? iso(TABLES[c.table].x, TABLES[c.table].y) : p;
-              bubbles.push({ x: tb.x, y: tb.y - TW * 0.62, text: '+' + c.label, hot: c.hot });
+              bubbles.push({ x: tb.x, y: tb.y - TW * 0.62, text: '+' + c.label, hot: c.hot, name: c.tname });
             } else if (c.state === 'served') {
               var tb2 = TABLES[c.table] ? iso(TABLES[c.table].x, TABLES[c.table].y) : p;
-              bubbles.push({ x: tb2.x, y: tb2.y - TW * 0.72, text: '+' + c.label, hot: true });
+              bubbles.push({ x: tb2.x, y: tb2.y - TW * 0.72, text: '+' + c.label, hot: true, name: c.tname });
             }
           }
         });
@@ -784,7 +794,7 @@
     for (var m = 0; m < items.length; m++) items[m].f();
 
     for (var b = 0; b < bubbles.length; b++) {
-      drawBubble(bubbles[b].x, bubbles[b].y, bubbles[b].text, bubbles[b].hot);
+      drawBubble(bubbles[b].x, bubbles[b].y, bubbles[b].text, bubbles[b].hot, bubbles[b].name);
     }
 
     drawParts(dt);

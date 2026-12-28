@@ -429,3 +429,10 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
   text-align:center;font-size:10px;color:rgba(179,154,132,.6);
   margin:2px 0 12px;letter-spacing:.3px;direction:ltr;
 }
+
+.lamps,.plant,.wall-art,.shelf{display:none!important}
+.brand-region{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(227,160,25,.16);border:1px solid rgba(227,160,25,.35);color:#ffd98a;font-size:10px;font-weight:800;letter-spacing:.2px}
+.menu-dish .ic{width:14px;height:14px;color:#ffd98a}
+
+.brand-stars::before{content:'\2605 ';color:#ffd98a;font-size:11px}
+.ghost.is-gold{background:linear-gradient(180deg,#ffd98a,#e3a019);color:#2B2119;border-color:#e3a019;font-weight:900}

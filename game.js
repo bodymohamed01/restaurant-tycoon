@@ -6,7 +6,7 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
-  var BUILD = '2026-12-28.5';
+  var BUILD = '2026-12-28.6';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
@@ -35,14 +35,36 @@
   ];
 
   var DISHES = [
-    { id:'foul',     name:'فول وطعمية',   icon:'bowl', at:0,                 mult:1   },
-    { id:'koshary',  name:'كشري',         icon:'bowl', at:180,               mult:1.5 },
-    { id:'molokhia', name:'ملوخية',       icon:'leaf', at:29911,             mult:2.2 },
-    { id:'kebab',    name:'مشويات',       icon:'meat', at:4857841,           mult:3.2 },
-    { id:'sayadiya', name:'صيادية',       icon:'fish', at:3093265699,        mult:4.6 },
-    { id:'sweets',   name:'حلويات شرقية', icon:'cake', at:139651625229,      mult:6.5 },
-    { id:'shawarma', name:'شاورما',       icon:'wrap', at:4896664216106,     mult:9   },
-    { id:'seafood',  name:'سي فود',       icon:'fish', at:155309705603569,   mult:13  }
+    { id:'d1', name:'فول وطعمية', icon:'bowl', cat:'فطار', at:0, mult:1.0 },
+    { id:'d2', name:'عيش بلدي بالجبنة', icon:'bread', cat:'فطار', at:5, mult:1.09 },
+    { id:'d3', name:'فطار مصري كامل', icon:'egg', cat:'فطار', at:15, mult:1.19 },
+    { id:'d4', name:'شكشوكة', icon:'egg', cat:'فطار', at:45, mult:1.3 },
+    { id:'d5', name:'كشري', icon:'bowl', cat:'شعبي', at:138, mult:1.42 },
+    { id:'d6', name:'ملوخية بالأرانب', icon:'leaf', cat:'شعبي', at:422, mult:1.56 },
+    { id:'d7', name:'فتة باللحمة', icon:'pot', cat:'شعبي', at:1288, mult:1.7 },
+    { id:'d8', name:'محشي كرنب وورق عنب', icon:'leaf', cat:'شعبي', at:3928, mult:1.86 },
+    { id:'d9', name:'رز معمر', icon:'rice', cat:'شعبي', at:11982, mult:2.03 },
+    { id:'d10', name:'بامية بالصلصة', icon:'pot', cat:'شعبي', at:36544, mult:2.22 },
+    { id:'d11', name:'مسقعة', icon:'pot', cat:'شعبي', at:111460, mult:2.42 },
+    { id:'d12', name:'حمام محشي', icon:'chicken', cat:'شعبي', at:339952, mult:2.65 },
+    { id:'d13', name:'كبدة إسكندراني', icon:'meat', cat:'شعبي', at:1036855, mult:2.89 },
+    { id:'d14', name:'مشويات مشكلة', icon:'meat', cat:'مشاوي', at:3162408, mult:3.16 },
+    { id:'d15', name:'كباب وكفتة', icon:'meat', cat:'مشاوي', at:9645344, mult:3.45 },
+    { id:'d16', name:'فراخ مشوية', icon:'chicken', cat:'مشاوي', at:29418300, mult:3.77 },
+    { id:'d17', name:'ريش ضاني', icon:'meat', cat:'مشاوي', at:89725815, mult:4.12 },
+    { id:'d18', name:'حمام مشوي', icon:'chicken', cat:'مشاوي', at:273663736, mult:4.5 },
+    { id:'d19', name:'صيادية', icon:'fish', cat:'بحري', at:834674395, mult:4.91 },
+    { id:'d20', name:'سمك بلطي مشوي', icon:'fish', cat:'بحري', at:2545756904, mult:5.37 },
+    { id:'d21', name:'جمبري بالثوم', icon:'shrimp', cat:'بحري', at:7764558557, mult:5.86 },
+    { id:'d22', name:'سبيط مقلي', icon:'fish', cat:'بحري', at:23681903600, mult:6.41 },
+    { id:'d23', name:'سيجن مشوي', icon:'fish', cat:'بحري', at:72229805980, mult:7.0 },
+    { id:'d24', name:'حلويات شرقية', icon:'cake', cat:'حلويات', at:220300908240, mult:7.65 },
+    { id:'d25', name:'كنافة بالمكسرات', icon:'cake', cat:'حلويات', at:671917770133, mult:8.35 },
+    { id:'d26', name:'بسبوسة', icon:'cake', cat:'حلويات', at:2049349198907, mult:9.13 },
+    { id:'d27', name:'أم علي', icon:'cake', cat:'حلويات', at:6250515056667, mult:9.97 },
+    { id:'d28', name:'رز بلبن', icon:'rice', cat:'حلويات', at:19064070922833, mult:10.89 },
+    { id:'d29', name:'بقلاوة', icon:'cake', cat:'حلويات', at:58145416314640, mult:11.9 },
+    { id:'d30', name:'عصير قصب وتمر هندي', icon:'juice', cat:'مشروبات', at:177343519759653, mult:13.0 }
   ];
 
   var FACES = ['🧑','👨','👩','🧕','👨‍🦱','👩‍🦰','🧔','👦','👧','🧓','👨‍🦳','👩‍🦱'];
@@ -84,7 +106,15 @@
     reset: '<path d="M4 12a8 8 0 1 1 2.6 5.9"/><path d="M4 20v-5h5"/>',
     bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
     sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
-    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    bread: '<ellipse cx="12" cy="13" rx="8" ry="5"/><path d="M8 9.5c0-2 1.6-3.5 4-3.5s4 1.5 4 3.5"/><path d="M9.5 12.5h5"/>',
+    egg: '<ellipse cx="12" cy="13" rx="7" ry="6"/><circle cx="12" cy="13" r="2.6"/>',
+    chicken: '<path d="M7 16.5a5 5 0 0 1 3.5-8.6A4.5 4.5 0 0 1 18 9.5a4.5 4.5 0 0 1-2.2 6.2z"/><path d="M8.5 19.5l2-2M12.5 19.5l2-2"/>',
+    shrimp: '<path d="M18 6c-6 0-10 3-10 7s3 5 6 5"/><path d="M14 18c-3 0-5-1.6-5-4"/><path d="M18 6l2-2M18 9l2 0M17 12l2 1"/><circle cx="15.5" cy="7.5" r=".8"/>',
+    pot: '<path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 11h20"/><path d="M9 8c0-1.2 1-1.6 1-2.8M14 8c0-1.2 1-1.6 1-2.8"/>',
+    rice: '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8 9.5c0-1 .8-1.3.8-2.2M12 8.5c0-1 .8-1.3.8-2.2M16 9.5c0-1 .8-1.3.8-2.2"/>',
+    juice: '<path d="M6 5h12l-1.5 15h-9z"/><path d="M6 9h12"/><path d="M13 5V2"/>',
+    tea: '<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9.5h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M7 5.5c0-1 .8-1.2.8-2"/>'
   };
   function icon(name, extra) {
     var body = ICONS[name] || ICONS.sparkle;
@@ -124,7 +154,7 @@
     return inc * gm;
   }
   function ipsOf(levels, staff) {
-    var gm = globalMult(levels, staff);
+    var gm = globalMult(levels, staff) * Math.pow(1.5, (S && S.prestige) || 0);
     var sum = 0;
     for (var i = 0; i < STATIONS.length; i++) sum += stationIncome(STATIONS[i], levels, staff, gm);
     return sum;
@@ -147,6 +177,7 @@
       sound: true,
       vibrate: true,
       seenDishes: {},
+      prestige: 0,
       startedAt: Date.now(),
       lastSeen: Date.now()
     };
@@ -223,6 +254,7 @@
   var canvasEl = $('#sceneCanvas'), panelEl = $('#panel'), tabsEl = $('#tabs');
   var fxEl = $('#fx'), toastsEl = $('#toasts'), modalEl = $('#modal'), modalCard = $('#modalCard');
   var comboEl = $('#combo'), hintEl = $('#hint'), soundBtn = $('#soundBtn');
+  var regionEl = $('#region');
   var menuEmojiEl = $('#menuEmoji'), menuNameEl = $('#menuName');
 
   /* ---------------- audio ---------------- */
@@ -349,6 +381,48 @@
   }
   function comboMult() { return 1 + Math.min(COMBO_MAX, combo) * 0.1; }
 
+  var CUSTOMER_TYPES = [
+    { id:'regular',  name:'زبون عادي',  mul:1.0, w:26 },
+    { id:'student',  name:'طالب',       mul:0.9, w:12 },
+    { id:'worker',   name:'عامل',       mul:0.85, w:10 },
+    { id:'kid',      name:'طفل',        mul:0.7, w:7 },
+    { id:'family',   name:'عيلة',       mul:1.4, w:10 },
+    { id:'couple',   name:'عروسين',     mul:1.7, w:7 },
+    { id:'grandpa',  name:'جدو',        mul:1.1, w:6 },
+    { id:'grandma',  name:'تيتة',       mul:1.1, w:6 },
+    { id:'player',   name:'لاعب كورة',  mul:1.6, w:5 },
+    { id:'delivery', name:'دليفري',     mul:0.8, w:5 },
+    { id:'tourist',  name:'سايح',       mul:1.8, w:5 },
+    { id:'blogger',  name:'بلوجر',      mul:1.5, w:4 },
+    { id:'business', name:'رجل أعمال',  mul:2.0, w:3 },
+    { id:'critic',   name:'ناقد أكل',   mul:2.4, w:2 },
+    { id:'vip',      name:'VIP',        mul:3.0, w:1 }
+  ];
+  function pickType() {
+    var total = 0, i;
+    for (i = 0; i < CUSTOMER_TYPES.length; i++) total += CUSTOMER_TYPES[i].w;
+    var r = Math.random() * total;
+    for (i = 0; i < CUSTOMER_TYPES.length; i++) {
+      r -= CUSTOMER_TYPES[i].w;
+      if (r <= 0) return CUSTOMER_TYPES[i];
+    }
+    return CUSTOMER_TYPES[0];
+  }
+
+  var REGIONS = [
+    { name:'زقاق', at:0 },
+    { name:'شارع', at:5000 },
+    { name:'سوق', at:500000 },
+    { name:'كورنيش', at:50000000 },
+    { name:'دبي', at:5000000000 },
+    { name:'لندن', at:1000000000000 }
+  ];
+  function regionOf(total) {
+    var r = REGIONS[0];
+    for (var i = 0; i < REGIONS.length; i++) if (total >= REGIONS[i].at) r = REGIONS[i];
+    return r;
+  }
+
   var SPEED = 1.7;                 // cells per second
   var ENTR = { x: 6.5, y: 6.6 };
 
@@ -377,10 +451,14 @@
     var idx = freeTable();
     if (idx < 0) return null;
     var seat = seatOf(idx);
-    var v = customerValue();
+    var ty = pickType();
+    var v = customerValue() * ty.mul;
     var c = {
       id: ++customerSeq,
       value: v,
+      tname: ty.name,
+      tid: ty.id,
+      vip: ty.id === 'vip' || ty.id === 'critic',
       label: fmt(v),
       state: 'walk',
       table: idx,
@@ -530,7 +608,7 @@
       if (S.totalEarned >= d.at && !S.seenDishes[d.id]) {
         S.seenDishes[d.id] = 1;
         if (d.at > 0) {
-          toast('طبق جديد: ' + d.name + ' — الزبون بقى يدفع ×' + (1 + (d.mult - 1) * 0.12).toFixed(2), 'sparkle');
+          toast('طبق جديد: ' + d.name + ' — الزبون بقى يدفع أكتر', 'sparkle');
           sfxUnlock();
         }
       }
@@ -556,9 +634,11 @@
     moneyEl.style.fontSize = txt.length > 12 ? '26px' : txt.length > 9 ? '32px' : '40px';
     var rate = ipsOf(S.stations, S.staff, S.totalEarned);
     ipsEl.textContent = fmtRate(rate);
-    starsEl.textContent = '⭐ ' + starsOf(S.stations).toFixed(1);
+    starsEl.textContent = starsOf(S.stations).toFixed(1);
+    var rg = regionOf(S.totalEarned);
+    if (regionEl && regionEl.textContent !== rg.name) regionEl.textContent = rg.name;
     var d = currentDish();
-    if (menuEmojiEl && menuEmojiEl.textContent !== d.emoji) menuEmojiEl.textContent = d.emoji;
+    if (menuEmojiEl && menuEmojiEl.getAttribute('data-d') !== d.id) { menuEmojiEl.setAttribute('data-d', d.id); menuEmojiEl.innerHTML = icon(d.icon); }
     if (menuNameEl && menuNameEl.textContent !== d.name) menuNameEl.textContent = d.name;
   }
 
@@ -623,7 +703,7 @@
         '<div class="dish-ico">' + icon(d.icon) + '</div>' +
         '<div class="dish-name">' + d.name + '</div>' +
         '<div class="dish-note">' + (unlocked ? (d.id === cur.id ? 'الطبق الحالي' : 'اتفتح') : 'عند ' + fmt(d.at)) + '</div>' +
-        '<div class="dish-mult">الزبون ×' + (1 + (d.mult - 1) * 0.12).toFixed(2) + '</div>' +
+        '<div class="dish-mult">' + (d.mult <= 1.0001 ? 'سعر البداية' : 'الزبون +' + Math.round((d.mult - 1) * 100) + '%') + '</div>' +
       '</div>';
     }
     out += '</div>';
@@ -644,6 +724,10 @@
     }
     out += '<button class="ghost" type="button" data-action="sound">' + icon(S.sound ? 'sound' : 'mute') + (S.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</button>';
     out += '<button class="ghost" type="button" data-action="vibrate">' + icon(S.vibrate ? 'bell' : 'mute') + (S.vibrate ? 'الاهتزاز شغال' : 'الاهتزاز مقفول') + '</button>';
+    out += '<div class="section-title">برستيج</div>';
+    out += '<button class="ghost' + (canPrestige() ? ' is-gold' : '') + '" type="button" data-action="prestige">' + icon('star') +
+      (canPrestige() ? ('برستيج ' + ((S.prestige || 0) + 1) + ' — ابدأ من جديد') : ('محتاج ' + fmt(prestigeCost()) + ' جنيه إجمالي')) + '</button>';
+    out += '<div class="section-title">إعدادات</div>';
     out += '<button class="ghost danger" type="button" data-action="reset">' + icon('trash') + 'تصفير اللعبة</button>';
     out += '<button class="ghost" type="button" data-action="update">' + icon('reset') + 'دوّر على تحديث</button>';
     out += '<div class="section-title">اللعبة بتتحفظ لوحدها على المتصفح · تشتغل أوفلاين</div>';
@@ -664,6 +748,30 @@
     }
     if (activeTab === 'dishes') return '<div class="section-title">كل طبق جديد بيرفع سعر الزبون</div>' + dishesHTML();
     return moreHTML();
+  }
+
+  /* ---------------- prestige ---------------- */
+  function prestigeCost() { return 1e9 * Math.pow(6, S.prestige || 0); }
+  function canPrestige() { return S.totalEarned >= prestigeCost(); }
+  function doPrestige() {
+    S.prestige = (S.prestige || 0) + 1;
+    S.money = 0; S.totalEarned = 0;
+    S.stations = {}; S.staff = {}; S.served = 0;
+    customers = []; displayMoney = 0; combo = 0; comboUntil = 0;
+    save(); renderPanel(true); renderHud();
+    closeModal();
+    toast('برستيج ' + S.prestige + ' — الدخل بقى ×' + Math.pow(1.5, S.prestige).toFixed(2), 'star');
+    sfxUnlock();
+    if (window.IsoScene) IsoScene.setLevels({ tables: 0, decor: 0 });
+  }
+  function confirmPrestige() {
+    openModal(
+      '<div class="modal-ico">' + icon('star') + '</div>' +
+      '<h2>تبدأ من الأول ببرستيج؟</h2>' +
+      '<p>هتبدأ بمطعم فاضي تاني، بس دخلك كله بيبقى ×' + Math.pow(1.5, (S.prestige || 0) + 1).toFixed(2) + ' للأبد. الأطباق اللي فتحتها بتفضل معاك.</p>' +
+      '<div class="modal-actions"><button class="ghost" data-action="close">مش دلوقتي</button>' +
+      '<button class="primary" data-action="prestige-yes">' + icon('star') + 'يلا، برستيج</button></div>'
+    );
   }
 
   function renderPanel(force) {
@@ -687,6 +795,7 @@
     if (act === 'reset') { confirmReset(); }
     if (act === 'install') { doInstall(); }
     if (act === 'update') { checkForUpdate(true); }
+    if (act === 'prestige') { if (!canPrestige()) { nope(); return; } confirmPrestige(); }
   });
 
   tabsEl.addEventListener('click', function (e) {
@@ -731,6 +840,7 @@
       renderPanel(true);
     }
     if (act === 'close') closeModal();
+    if (act === 'prestige-yes') { doPrestige(); return; }
     if (act === 'reset-yes') {
       var keepSound = S.sound, keepVib = S.vibrate;
       S = defaultState();
