@@ -6,11 +6,12 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
-  var BUILD = '2026-12-28.9';
+  var BUILD = '2026-12-28.10';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
   var ARRIVE_SEC = 2.2;
+  var rushUntil = 0, rushNext = 0, rushOn = false;
   var MAX_QUEUE = 4;
   var CUSTOMER_LIFE = 11;
   var COMBO_WINDOW = 2.6;
@@ -259,7 +260,7 @@
   var canvasEl = $('#sceneCanvas'), panelEl = $('#panel'), tabsEl = $('#tabs');
   var fxEl = $('#fx'), toastsEl = $('#toasts'), modalEl = $('#modal'), modalCard = $('#modalCard');
   var comboEl = $('#combo'), hintEl = $('#hint'), soundBtn = $('#soundBtn');
-  var regionEl = $('#region');
+  var regionEl = $('#region'), rushEl = $('#rush');
   var menuEmojiEl = $('#menuEmoji'), menuNameEl = $('#menuName');
 
   /* ---------------- audio ---------------- */
@@ -1111,11 +1112,23 @@
       if (S.daily) S.daily.earned = (S.daily.earned || 0) + gain;
     }
 
+    /* rush hour: a burst of customers every few minutes */
+    if (!rushNext) rushNext = now + (location.search.indexOf('rushdemo') > -1 ? 1200 : 120000);
+    if (!rushOn && now >= rushNext) {
+      rushOn = true; rushUntil = now + 30000; rushNext = now + 240000;
+      if (rushEl) { rushEl.hidden = false; }
+      toast('وقت الزحمة! كل زبون بيدفع الضعف ٣٠ ثانية', 'sparkle');
+      sfxUnlock();
+    } else if (rushOn && now >= rushUntil) {
+      rushOn = false;
+      if (rushEl) { rushEl.hidden = true; }
+    }
+
     /* customers */
     arriveTimer -= dt;
     if (arriveTimer <= 0) {
       if (freeTable() >= 0) spawnCustomer();
-      arriveTimer = ARRIVE_SEC;
+      arriveTimer = rushOn ? ARRIVE_SEC * 0.45 : ARRIVE_SEC;
     }
     updateCustomers(dt, now);
 

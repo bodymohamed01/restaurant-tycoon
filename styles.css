@@ -450,3 +450,6 @@ button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer
 .ach{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 3px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);color:#7d6a55;font-size:8.5px;font-weight:800;text-align:center;line-height:1.15}
 .ach .ic{width:17px;height:17px}
 .ach.on{background:linear-gradient(180deg,rgba(255,217,138,.18),rgba(227,160,25,.08));border-color:rgba(227,160,25,.45);color:#ffd98a}
+
+.rush{display:inline-flex;align-items:center;padding:2px 8px;margin-inline-start:6px;border-radius:999px;background:linear-gradient(180deg,#ffd98a,#e3a019);color:#2B2119;font-size:10px;font-weight:900;animation:rushPulse 1.1s ease-in-out infinite}
+@keyframes rushPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
