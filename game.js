@@ -6,7 +6,7 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
-  var BUILD = '2026-12-28.3';
+  var BUILD = '2026-12-28.4';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
@@ -384,6 +384,16 @@
     else if (sp) { floatAt(sp.x, sp.y, '+' + fmt(gain)); coinFly(sp.x, sp.y); }
     sfxServe();
     buzz(12);
+    if (window.IsoScene) {
+      var sp0 = IsoScene.screenOf(c.id);
+      if (sp0) IsoScene.burst(sp0.x, sp0.y - 24, '#E3A019');
+    }
+    if (canvasEl && canvasEl.animate) {
+      canvasEl.animate(
+        [{ transform: 'translateY(0)' }, { transform: 'translateY(-2px)' }, { transform: 'translateY(0)' }],
+        { duration: 140, easing: 'ease-out' }
+      );
+    }
     hintEl.classList.add('is-hidden');
     updateCombo();
   }
