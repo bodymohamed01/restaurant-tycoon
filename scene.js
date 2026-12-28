@@ -374,6 +374,11 @@
 
   function render(now, data) {
     if (!ctx) return;
+    // self-heal when the layout changed after the last resize (panel height, tabs, rotation)
+    if (canvas && canvas.parentNode) {
+      var r = canvas.parentNode.getBoundingClientRect();
+      if (Math.abs(r.width - W) > 1 || Math.abs(r.height - H) > 1) resize();
+    }
     positions = {};
     ctx.clearRect(0, 0, W, H);
 
