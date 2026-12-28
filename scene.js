@@ -260,8 +260,7 @@
     ctx.fill();
 
     // chairs (in front)
-    chair(p.x - r * 0.35, p.y + r * 0.55, -1);
-    chair(p.x + r * 0.45, p.y + r * 0.55, 1);
+    chair(p.x, p.y + r * 0.62, 0);          // the seat the customer takes
   }
 
   function chair(x, y, dir) {
@@ -419,6 +418,7 @@
       })(TABLES[i]);
     }
 
+    var bubbles = [];
     // customers
     var cs = data.customers || [];
     for (var k = 0; k < cs.length; k++) {
@@ -439,9 +439,11 @@
                 ctx.lineWidth = 2;
                 ctx.stroke();
               }
-              drawBubble(p.x, top, '+' + c.label, c.hot);
+              var tb = TABLES[c.table] ? iso(TABLES[c.table].x, TABLES[c.table].y) : p;
+              bubbles.push({ x: tb.x, y: tb.y - TW * 0.62, text: '+' + c.label, hot: c.hot });
             } else if (c.state === 'served') {
-              drawBubble(p.x, top, '+' + c.label, true);
+              var tb2 = TABLES[c.table] ? iso(TABLES[c.table].x, TABLES[c.table].y) : p;
+              bubbles.push({ x: tb2.x, y: tb2.y - TW * 0.72, text: '+' + c.label, hot: true });
             }
           }
         });
@@ -450,6 +452,10 @@
 
     items.sort(function (a, b) { return a.d - b.d; });
     for (var m = 0; m < items.length; m++) items[m].f();
+
+    for (var b = 0; b < bubbles.length; b++) {
+      drawBubble(bubbles[b].x, bubbles[b].y, bubbles[b].text, bubbles[b].hot);
+    }
 
     // vignette
     var vg = ctx.createRadialGradient(W / 2, H * 0.5, H * 0.35, W / 2, H * 0.5, H * 0.95);
