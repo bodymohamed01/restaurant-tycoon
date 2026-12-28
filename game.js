@@ -6,7 +6,7 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
-  var BUILD = '2026-12-28.8';
+  var BUILD = '2026-12-28.9';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
@@ -179,6 +179,7 @@
       seenDishes: {},
       prestige: 0,
       daily: null,
+      ach: {},
       streak: { count: 0, last: '' },
       chestReadyAt: 0,
       startedAt: Date.now(),
@@ -195,6 +196,7 @@
   var arriveTimer = 1.4;
   var displayMoney = S.money;
   var lastLvlSig = '';
+  var lastAchCheck = -1e9;
   var deferredInstall = null;
   var activeTab = 'stations';
   var panelSignature = '';
@@ -730,6 +732,7 @@
     }
     out += '<button class="ghost" type="button" data-action="sound">' + icon(S.sound ? 'sound' : 'mute') + (S.sound ? 'الصوت شغال' : 'الصوت مقفول') + '</button>';
     out += '<button class="ghost" type="button" data-action="vibrate">' + icon(S.vibrate ? 'bell' : 'mute') + (S.vibrate ? 'الاهتزاز شغال' : 'الاهتزاز مقفول') + '</button>';
+    out += achHTML();
     out += dailyHTML();
     out += '<div class="section-title">برستيج</div>';
     out += '<button class="ghost' + (canPrestige() ? ' is-gold' : '') + '" type="button" data-action="prestige">' + icon('star') +
@@ -755,6 +758,76 @@
     }
     if (activeTab === 'dishes') return '<div class="section-title">كل طبق جديد بيرفع سعر الزبون</div>' + dishesHTML();
     return moreHTML();
+  }
+
+
+  /* ---------------- achievements ---------------- */
+  var ACH = [
+    { id:'first_serve', name:'أول زبون',      icon:'bell',     need: function () { return S.served >= 1; } },
+    { id:'serve10',     name:'١٠ زباين',       icon:'staff',    need: function () { return S.served >= 10; } },
+    { id:'serve100',    name:'١٠٠ زبون',       icon:'staff',    need: function () { return S.served >= 100; } },
+    { id:'serve1000',   name:'١٠٠٠ زبون',      icon:'star',     need: function () { return S.served >= 1000; } },
+    { id:'up1',         name:'أول ترقية',      icon:'chart',    need: function () { return totalLevels(S.stations) >= 1; } },
+    { id:'up25',        name:'٢٥ ترقية',       icon:'chart',    need: function () { return totalLevels(S.stations) >= 25; } },
+    { id:'up100',       name:'١٠٠ ترقية',      icon:'chart',    need: function () { return totalLevels(S.stations) >= 100; } },
+    { id:'money1m',     name:'مليون جنيه',     icon:'cashier',  need: function () { return S.totalEarned >= 1e6; } },
+    { id:'money1b',     name:'مليار جنيه',     icon:'branch',   need: function () { return S.totalEarned >= 1e9; } },
+    { id:'money1t',     name:'تريليون جنيه',   icon:'chain',    need: function () { return S.totalEarned >= 1e12; } },
+    { id:'dish5',       name:'٥ أطباق',        icon:'dishes',   need: function () { return unlockedDishes() >= 5; } },
+    { id:'dish15',      name:'١٥ طبق',         icon:'dishes',   need: function () { return unlockedDishes() >= 15; } },
+    { id:'dish30',      name:'كل الأطباق',     icon:'dishes',   need: function () { return unlockedDishes() >= DISHES.length; } },
+    { id:'staff5',      name:'طاقم ٥',         icon:'staff',    need: function () { return staffCount() >= 5; } },
+    { id:'staff10',     name:'طاقم ١٠',        icon:'staff',    need: function () { return staffCount() >= 10; } },
+    { id:'decor5',      name:'ديكور ٥',        icon:'decor',    need: function () { return (S.stations.decor || 0) >= 5; } },
+    { id:'tables5',     name:'طاولات ٥',       icon:'tables',   need: function () { return (S.stations.tables || 0) >= 5; } },
+    { id:'floor2',      name:'الطابق التاني',  icon:'floor2',   need: function () { return (S.stations.floor2 || 0) >= 1; } },
+    { id:'branch',      name:'فرع تاني',       icon:'branch',   need: function () { return (S.stations.branch || 0) >= 1; } },
+    { id:'chain',       name:'سلسلة مطاعم',    icon:'chain',    need: function () { return (S.stations.chain || 0) >= 1; } },
+    { id:'combo10',     name:'كومبو ×١٠',      icon:'sparkle',  need: function () { return combo >= 10; } },
+    { id:'prestige1',   name:'برستيج أول',     icon:'star',     need: function () { return (S.prestige || 0) >= 1; } },
+    { id:'prestige3',   name:'برستيج ٣',       icon:'star',     need: function () { return (S.prestige || 0) >= 3; } },
+    { id:'streak7',     name:'٧ أيام ورا بعض', icon:'bell',     need: function () { return (S.streak && S.streak.count) >= 7; } }
+  ];
+  function unlockedDishes() {
+    var n = 0;
+    for (var i = 0; i < DISHES.length; i++) if (S.totalEarned >= DISHES[i].at) n++;
+    return n;
+  }
+  function staffCount() {
+    var n = 0;
+    for (var k in S.staff) if (Object.prototype.hasOwnProperty.call(S.staff, k)) n += S.staff[k];
+    return n;
+  }
+  function checkAchievements() {
+    if (!S.ach) S.ach = {};
+    var rate = Math.max(100, ipsOf(S.stations, S.staff, S.totalEarned));
+    for (var i = 0; i < ACH.length; i++) {
+      var a = ACH[i];
+      if (S.ach[a.id]) continue;
+      var ok = false;
+      try { ok = !!a.need(); } catch (e) { ok = false; }
+      if (!ok) continue;
+      S.ach[a.id] = 1;
+      var gain = rate * 45;
+      S.money += gain; S.totalEarned += gain;
+      toast('إنجاز: ' + a.name + ' (+' + fmt(gain) + ')', 'star');
+      sfxUnlock();
+      save();
+    }
+  }
+  function achHTML() {
+    if (!S.ach) S.ach = {};
+    var got = 0;
+    for (var i = 0; i < ACH.length; i++) if (S.ach[ACH[i].id]) got++;
+    var out = '<div class="section-title">الإنجازات ' + got + ' / ' + ACH.length + '</div>';
+    out += '<div class="ach-grid">';
+    for (var j = 0; j < ACH.length; j++) {
+      var a = ACH[j], has = !!S.ach[a.id];
+      out += '<div class="ach' + (has ? ' on' : '') + '" title="' + a.name + '">' + icon(has ? a.icon : 'lock') +
+        '<span>' + a.name + '</span></div>';
+    }
+    out += '</div>';
+    return out;
   }
 
   /* ---------------- dailies, streak, chest ---------------- */
@@ -1088,6 +1161,7 @@
       renderPanel(false);
     }
 
+    if (now - lastAchCheck > 1200) { lastAchCheck = now; checkAchievements(); }
     if (now - lastSave > 5000) { lastSave = now; save(); }
 
     requestAnimationFrame(tick);
