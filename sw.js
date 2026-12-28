@@ -1,9 +1,9 @@
 /* مطعم الباشا — service worker
-   build: 2026-12-28.7
+   build: 2026-12-28.8
    Network-first for the app shell (HTML/JS/CSS) so a new push shows up on a
    plain reload; cache-first only for icons, which never change. */
 
-var BUILD = '2026-12-28.7';
+var BUILD = '2026-12-28.8';
 var CACHE = 'bashas-' + BUILD;
 var CORE = [
   './',

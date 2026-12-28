@@ -6,7 +6,7 @@
   'use strict';
 
   /* ---------------- balance ---------------- */
-  var BUILD = '2026-12-28.7';
+  var BUILD = '2026-12-28.8';
   var SAVE_KEY = 'bashas-restaurant-v1';
   var OFFLINE_RATE = 0.5;
   var OFFLINE_CAP_SEC = 8 * 3600;
