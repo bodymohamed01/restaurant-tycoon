@@ -54,9 +54,10 @@
     canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
+    WALL_H = Math.max(46, Math.min(150, H * 0.46));
     var twW = (W - 8) / ((COLS + ROWS) / 2);
-    var twH = (H - 120) / ((COLS + ROWS) / 4);
-    TW = Math.max(30, Math.min(58, Math.min(twW, twH)));
+    var twH = (H - WALL_H - 16) / ((COLS + ROWS) / 4);
+    TW = Math.max(22, Math.min(58, Math.min(twW, twH)));
     TH = TW / 2;
 
     var floorH = (COLS + ROWS) * TH / 2;
