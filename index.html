@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>مطعم الباشا — لعبة إدارة مطعم</title>
+<meta name="theme-color" content="#140f0c">
+<meta name="description" content="لعبة إدارة مطعم: طوّر المطبخ والطاولات، وظّف طاقم، واكسب فلوس وانت مش فاتح.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="icon" href="./icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مطعم الباشا">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+<div class="app">
+
+  <header class="hud">
+    <div class="hud-top">
+      <div class="brand">
+        <span class="brand-badge">🍽️</span>
+        <span class="brand-text">
+          <span class="brand-name">مطعم الباشا</span>
+          <span class="brand-stars" id="stars">⭐ 1.0</span>
+        </span>
+      </div>
+      <button class="icon-btn" id="soundBtn" type="button" aria-label="الصوت">🔊</button>
+    </div>
+
+    <div class="money-wrap">
+      <span class="money" id="money">0</span>
+      <span class="money-unit">جنيه</span>
+    </div>
+    <div class="income-line">
+      <span class="income-num" id="ips">0</span><span class="income-unit">في الثانية</span>
+      <span class="combo" id="combo">×1</span>
+    </div>
+  </header>
+
+  <main class="scene" id="scene">
+    <div class="lamps"><i></i><i></i><i></i></div>
+    <div class="menu-board">
+      <div class="menu-title">قائمة النهاردة</div>
+      <div class="menu-dish"><span id="menuEmoji">🥙</span><span id="menuName">فول وطعمية</span></div>
+    </div>
+    <div class="plant">🪴</div>
+    <div class="wall-art"></div>
+    <div class="shelf"><i></i><i></i><i></i><i></i></div>
+    <div class="floor"></div>
+    <div class="hint" id="hint">دوس على الزبون عشان تخدمه</div>
+    <div class="queue" id="queue"></div>
+    <div class="counter">
+      <div class="chef" id="chef">👨‍🍳</div>
+      <div class="counter-top">
+        <span class="plate"></span><span class="plate"></span><span class="plate"></span>
+      </div>
+      <div class="counter-body"></div>
+    </div>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab is-active" type="button" data-tab="stations"><span>🏗️</span>المحطات</button>
+    <button class="tab" type="button" data-tab="staff"><span>👥</span>الطاقم</button>
+    <button class="tab" type="button" data-tab="dishes"><span>🍲</span>الأطباق</button>
+    <button class="tab" type="button" data-tab="more"><span>⚙️</span>أكتر</button>
+  </nav>
+
+  <section class="panel" id="panel"></section>
+
+</div>
+
+<div class="fx" id="fx"></div>
+<div class="toasts" id="toasts"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script src="./game.js" defer></script>
+</body>
+</html>
